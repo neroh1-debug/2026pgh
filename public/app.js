@@ -805,9 +805,9 @@
     leaderDirty = false;
     let fin;
     if (amLeader) {
-      fin = `<p class="hint" style="margin:-4px 0 12px">분임장 작성 · 토론 내용을 요약하여 입력 · 자동 저장</p>
+      fin = `<p class="hint" style="margin:-4px 0 12px">분임장 작성 · 토론 내용을 <b>항목별 3~5줄, 짧은 문장</b>으로 요약 · 자동 저장</p>
         ${C.FIELDS.map((f) => `<div class="fld"><label>${f.label}<small>${f.sub}</small></label>
-          <textarea class="ta" data-fk="${f.key}" maxlength="800" placeholder="토론 내용 요약 입력"></textarea><div class="cnt2"></div></div>`).join('')}
+          <textarea class="ta" data-fk="${f.key}" maxlength="800" placeholder="3~5줄로 짧게 요약 입력&#10;예) - 방과후 심화반으로 학습 동기 향상"></textarea><div class="cnt2"></div></div>`).join('')}
         <button class="btn full teal" data-submit>최종 의견 제출 · 전체 공유</button>`;
     } else if (leader) {
       fin = `<p class="hint" style="margin:-4px 0 12px">분임장 ${esc(leader)} 작성 · 실시간 표시</p>

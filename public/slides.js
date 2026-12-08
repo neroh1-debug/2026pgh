@@ -139,6 +139,7 @@
       <div class="rules">
         <div class="ru a left" style="--d:1.5s"><b>입력 위치</b><span>휴대폰 <em>우리 분임</em> 탭 · 입력 후 <em>저장</em></span></div>
         <div class="ru a left" style="--d:1.7s"><b>입력 항목</b><span>${C.FIELDS.map((f) => f.label).join(' · ')}</span></div>
+        <div class="ru a left" style="--d:1.9s"><b>작성 요령</b><span>분임장 최종 의견은 <em>항목별 3~5줄</em>, 짧은 문장으로 요약</span></div>
       </div>`,
 
     timer: () => `${H(2)}
@@ -154,6 +155,7 @@
       </div>`,
 
     shareAll: () => `${H(3)}${T('분임별 토의 결과 한눈에 보기')}
+      <p class="abs a fade" style="left:70px;top:236px;margin:0;font-size:24px;font-weight:600;color:#6b7487;--d:.3s">분임장 발표 · <b style="color:var(--navy)">분임별 2~3분</b> · 카드를 누르면 해당 분임 화면으로 이동</p>
       <div class="sgrid">
         ${C.GROUPS.map((g, i) => `<div class="scard a up" style="--d:${0.3 + i * 0.07}s;--c:${g.color}" data-scard="${i + 1}">
           <div class="hd"><span class="no">${i + 1}분임</span><span class="st" data-sst>미작성</span></div>
