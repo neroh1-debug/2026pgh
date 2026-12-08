@@ -58,14 +58,25 @@ const tokens = new Set(state.tokens || []);
 const norm = (s) => String(s || '').replace(/\s+/g, '').toLowerCase();
 const YES = /^(o|ㅇ|○|●|v|y|yes|1|예|분임장|장|true)$/i;
 
-// 명단 형식 두 가지
-//  ① 한 줄에 한 명:   이름, 분임, 분임장(O), 비고
-//  ② 한 줄에 한 분임: 1: 이름, 이름, *분임장이름 ...   (줄 대신 ; 로 구분해도 됨 — Render 환경변수용)
+// 명단 형식 (기본은 ①)
+//  ① 이름(분임번호):  홍길동(1), 김철수(1), *이영희(2) …  쉼표·띄어쓰기·줄바꿈 모두 구분자.  * = 분임장,  동명이인은 김민수(1, 수학)
+//  ② 한 줄에 한 분임: 1: 이름, 이름, *분임장이름 …   (줄 대신 ; 로 구분해도 됨 — Render 환경변수용)
+//  ③ 한 줄에 한 명:   이름, 분임, 분임장(O), 비고   (엑셀 붙여넣기)
+const NAME_GROUP = /(\*?)\s*([^\s,;()、/*][^,;()、/*]*?)\s*\(\s*(\d+)\s*(?:[,/·]\s*([^)]*?))?\s*\)\s*(\*?)/g;
 function parseRoster(text) {
   const out = [];
   for (const raw of String(text || '').split(/\r?\n|;/)) {
     const line = raw.replace(/^﻿/, '').trim();
     if (!line || line.startsWith('#')) continue;
+    if (/\(\s*\d+\s*(?:[,/·][^)]*)?\)/.test(line)) {
+      for (const m of line.matchAll(NAME_GROUP)) {
+        const group = Number(m[3]);
+        const name = m[2].trim();
+        if (!name || group < 1 || group > NG) continue;
+        out.push({ name: name.slice(0, 20), group, leader: !!(m[1] || m[5]), note: (m[4] || '').trim().slice(0, 20) });
+      }
+      continue;
+    }
     const gl = line.match(/^(\d+)\s*(?:분임)?\s*:\s*(.+)$/);
     if (gl) {
       const group = Number(gl[1]);
@@ -88,8 +99,15 @@ function parseRoster(text) {
   }
   return out;
 }
+// 분임 관리 화면에 보여 줄 명단: 분임별 한 줄, 이름(분임번호)
 function rosterText() {
-  return state.roster.map((r) => [r.name, r.group, r.leader ? 'O' : '', r.note].join('\t').replace(/\t+$/, '')).join('\n');
+  const lines = [];
+  for (let g = 1; g <= NG; g++) {
+    const list = state.roster.filter((r) => r.group === g)
+      .map((r) => `${r.leader ? '*' : ''}${r.name}(${g}${r.note ? ', ' + r.note : ''})`);
+    if (list.length) lines.push(list.join(', '));
+  }
+  return lines.join('\n');
 }
 function applyRosterLeaders() {
   for (const r of state.roster) if (r.leader) state.leaders[r.group] = r.name;
@@ -560,8 +578,11 @@ const server = http.createServer(async (req, res) => {
       else if (body.op === 'reset') { t.end = null; t.left = t.dur; }
     } else if (action === 'roster') {
       if (typeof body.text === 'string') {
-        state.roster = parseRoster(body.text);
-        fs.writeFile(ROSTER_LOCAL, '﻿이름,분임,분임장,비고\n' + rosterText().replace(/\t/g, ','), () => {});
+        const parsed = parseRoster(body.text);
+        // 글은 있는데 한 명도 읽지 못했으면 기존 명단을 지우지 않고 형식을 안내
+        if (!parsed.length && body.text.trim()) return json(res, 400, { error: `명단을 읽지 못했습니다. 이름(분임번호) 형식으로 입력해 주십시오. 예: 홍길동(1), 김철수(2) — 분임은 1~${NG}` });
+        state.roster = parsed;
+        fs.writeFile(ROSTER_LOCAL, '﻿# 이름(분임번호) 형식, * = 분임장\n' + rosterText() + '\n', () => {});
         state.leaders = {};
         applyRosterLeaders();
         // 이미 입장한 사람은 새 명단 기준으로 분임 재배정
@@ -571,9 +592,11 @@ const server = http.createServer(async (req, res) => {
         }
         save(); broadcast();
       }
-      return json(res, 200, { ok: true, count: state.roster.length, text: rosterText() });
+      // 분임 번호가 범위를 벗어나 빠진 이름 안내
+      const skipped = [...String(body.text || '').matchAll(NAME_GROUP)].filter((m) => { const g = Number(m[3]); return g < 1 || g > NG; }).map((m) => `${m[2].trim()}(${m[3]})`);
+      return json(res, 200, { ok: true, count: state.roster.length, text: rosterText(), skipped });
     } else if (action === 'admin') {
-      return json(res, 200, { roster: rosterText(), people: Object.values(state.people) });
+      return json(res, 200, { roster: rosterText(), count: state.roster.length, people: Object.values(state.people) });
     } else if (action === 'release') {
       delete state.leaders[Number(body.g)];
     } else if (action === 'reopen') {

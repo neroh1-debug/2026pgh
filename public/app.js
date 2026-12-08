@@ -1047,9 +1047,11 @@
     const adm = $('#adm');
     adm.innerHTML = `
       <div><h4>교사 명단</h4>
-        <p class="help">엑셀에서 <code>이름 | 분임 | 분임장(O) | 비고</code> 열을 복사해 붙여넣습니다. 쉼표 구분도 가능합니다.<br>
-        분임장 칸에 O 표시 시 기록 담당으로 지정되며, 비워 두면 분임원 중 한 분이 휴대폰에서 직접 맡을 수 있습니다. 동명이인은 비고(교과 등)로 구분합니다.</p>
-        <textarea id="rosterTa" spellcheck="false" placeholder="홍길동	1	O	국어&#10;김철수	1&#10;이영희	2	O"></textarea>
+        <p class="help"><b>이름(분임번호)</b> 형식으로 입력합니다. 예: <code>홍길동(1)</code><br>
+        · 여러 명은 쉼표·띄어쓰기·줄바꿈 아무것으로나 구분합니다.<br>
+        · 분임장은 이름 앞에 <code>*</code> 표시: <code>*홍길동(1)</code> — 비워 두면 분임원 중 한 분이 휴대폰에서 맡습니다.<br>
+        · 동명이인은 괄호 안에 구분 표시: <code>김민수(1, 수학)</code>, <code>김민수(3, 영어)</code></p>
+        <textarea id="rosterTa" spellcheck="false" placeholder="*홍길동(1), 김철수(1), 이영희(1)&#10;박지민(2), 최수아(2)"></textarea>
         <div class="row2"><button class="btn" id="rosterSave">명단 저장</button><span class="savest" id="rosterMsg"></span></div></div>
       <div><h4>분임 현황</h4><div id="admGroups" style="display:flex;flex-direction:column;gap:8px"></div></div>
       <div><h4>결과 저장 · 정리</h4>
@@ -1058,14 +1060,15 @@
     try {
       const d = await api('admin', {});
       $('#rosterTa').value = d.roster;
-      $('#rosterMsg').textContent = d.roster ? `${d.roster.split('\n').length}명 등록됨` : '등록된 명단 없음 (분임을 직접 고르게 됨)';
+      $('#rosterMsg').textContent = d.count ? `${d.count}명 등록됨` : '등록된 명단 없음 (분임을 직접 고르게 됨)';
     } catch (_) {}
     $('#rosterSave').onclick = async () => {
       const d = await api('roster', { text: $('#rosterTa').value });
       $('#rosterTa').value = d.text;
-      $('#rosterMsg').className = 'savest ok';
-      $('#rosterMsg').textContent = `✓ ${d.count}명 저장됨`;
-      toast(`명단 ${d.count}명이 저장되었습니다.`);
+      const sk = d.skipped || [];
+      $('#rosterMsg').className = sk.length ? 'savest' : 'savest ok';
+      $('#rosterMsg').textContent = `✓ ${d.count}명 저장됨` + (sk.length ? ` · 분임 번호 확인 필요(제외됨): ${sk.join(', ')}` : '');
+      toast(sk.length ? `${d.count}명 저장, ${sk.length}명은 분임 번호(1~${NG})를 확인해 주십시오.` : `명단 ${d.count}명이 저장되었습니다.`);
     };
     $('#exportBtn').onclick = () => { location.href = '/api/export?token=' + encodeURIComponent(token); };
     $('#clearPeople').onclick = () => { if (confirm('입장 기록을 모두 지우시겠습니까? (토의 기록과 응답은 유지됩니다)')) api('clearPeople', {}); };
