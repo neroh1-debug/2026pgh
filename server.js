@@ -40,7 +40,7 @@ let state = {
   reports: {},     // { [group]: { review, propose, status, by, ts } }  분임장 최종 의견
   notes: {},       // { [group]: { [name]: { review, propose, ts } } }  분임원 개인 의견
   comments: {},    // { [group]: [{ id, t, name, ts, hidden }] }
-  timer: { dur: 20 * 60000, end: null, left: 20 * 60000 },
+  timer: { dur: 30 * 60000, end: null, left: 30 * 60000 },
 };
 try { state = Object.assign(state, JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'))); } catch (_) { /* 처음 실행 */ }
 
@@ -553,7 +553,7 @@ const server = http.createServer(async (req, res) => {
     } else if (action === 'timer') {
       const t = state.timer, now = Date.now();
       const left = () => (t.end ? Math.max(0, t.end - now) : t.left);
-      if (body.op === 'set') { t.dur = Math.max(1, Math.min(120, Number(body.min) || 20)) * 60000; t.end = null; t.left = t.dur; }
+      if (body.op === 'set') { t.dur = Math.max(1, Math.min(120, Number(body.min) || 30)) * 60000; t.end = null; t.left = t.dur; }
       else if (body.op === 'start') { if (!t.end && t.left > 0) { t.end = now + t.left; t.left = null; } }
       else if (body.op === 'pause') { if (t.end) { t.left = left(); t.end = null; } }
       else if (body.op === 'add') { const d = (Number(body.min) || 1) * 60000; if (t.end) t.end = Math.max(now, t.end + d); else t.left = Math.max(0, t.left + d); }

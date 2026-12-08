@@ -144,7 +144,7 @@
     timer: () => `${H(2)}
       <div class="tm-wrap a zoom" style="--d:.2s">
         <div class="tm-k">분임별 주제토의</div>
-        <div class="tm" data-timer>20:00</div>
+        <div class="tm" data-timer>30:00</div>
         <div class="tm-bar"><div class="tm-fill" data-tfill></div></div>
         <div class="tm-end" data-tend>토의 시간 종료</div>
       </div>
