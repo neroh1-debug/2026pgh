@@ -495,8 +495,8 @@
       me = { name: d.name, group: d.group };
       saveMe();
       gtabSig = '';
-      // 이름 확인 후 확인 화면 없이 발표자가 띄운 화면으로 바로 입장
-      tab = cur === TIMER_SLIDE ? 'group' : 'screen';
+      // 처음 입장: 발표자가 띄운 화면으로 바로 / 이름을 바꾼 경우: 새로 매칭된 '우리 분임'으로 이동
+      tab = changed || cur === TIMER_SLIDE ? 'group' : 'screen';
       enterAudience();
       toast(`${changed ? '이름 변경 · ' : ''}${me.name} 선생님 · ${me.group}분임(${C.GROUPS[me.group - 1].topic}) 배정`);
     } else if (d.candidates) showJoin('pick', { name, candidates: d.candidates });
