@@ -541,3 +541,8 @@ input, textarea { font-family: inherit; }
 /* 발표자 질문 버튼: 분임 결과 슬라이드의 공감 수를 가리지 않도록 왼쪽 위로 */
 .qbtn { top: 14px; bottom: auto; left: 14px; }
 .ansbtn { top: 68px; bottom: auto; left: 14px; }
+
+/* 왼쪽 위 분임·이름: 눌러서 이름 변경 */
+.me-chip { cursor: pointer; border-radius: 10px; -webkit-tap-highlight-color: transparent; }
+.me-chip:active { opacity: .7; }
+.me-chip .ed { flex: none; font-size: 13px; color: #8a94a8; font-weight: 700; }

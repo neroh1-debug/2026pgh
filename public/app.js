@@ -441,12 +441,19 @@
     const card = $('#jCard');
     card.style.animation = 'none'; void card.offsetWidth; card.style.animation = '';
     const gbtn = (g, note) => `<button data-g="${g}" style="--c:${groupColor(g)}"><b>${g}분임${note ? ' · ' + esc(note) : ''}</b>${esc(C.GROUPS[g - 1].topic)}</button>`;
+    // 이미 입장한 사람이 이름을 바꾸는 중이면 '취소'로 원래 화면에 돌아갈 수 있게
+    const cancel = me ? '<button class="linkbtn" data-cancel>취소 · 원래 화면으로</button>' : '';
+    const bindCancel = () => { const c = $('[data-cancel]', card); if (c) c.onclick = () => enterAudience(); };
     if (step === 'name') {
-      card.innerHTML = `<h3>이름 입력</h3><p>명단에 따라 분임이 자동으로 배정됩니다.</p>
+      card.innerHTML = me
+        ? `<h3>이름 변경</h3><p>현재: ${me.group}분임 · ${esc(me.name)} 선생님<br>새 이름을 입력하면 명단에 따라 분임이 다시 배정됩니다.</p>
+        <form class="row"><input type="text" maxlength="20" placeholder="예: 홍길동" autocomplete="name" enterkeyhint="go" required><button>변경</button></form>${cancel}`
+        : `<h3>이름 입력</h3><p>명단에 따라 분임이 자동으로 배정됩니다.</p>
         <form class="row"><input type="text" maxlength="20" placeholder="예: 홍길동" autocomplete="name" enterkeyhint="go" required><button>입장</button></form>`;
+      bindCancel();
       const inp = $('input', card);
       inp.value = data.name || (me && me.name) || '';
-      setTimeout(() => inp.focus(), 50);
+      setTimeout(() => { inp.focus(); inp.select(); }, 50);
       $('form', card).onsubmit = async (e) => {
         e.preventDefault();
         const name = inp.value.trim();
@@ -462,7 +469,8 @@
           ? `<h3>명단에 없는 이름</h3><p>‘${esc(name)}’ 이름을 다시 확인하거나, 배정받은 분임을 직접 선택해 주십시오.</p>`
           : `<h3>분임 선택</h3><p>${esc(name)} 선생님이 참여할 분임을 선택해 주십시오.</p>`;
       const list = candidates ? candidates.map((c) => gbtn(c.group, c.note)) : C.GROUPS.map((_, i) => gbtn(i + 1));
-      card.innerHTML = `${head}<div class="gpick">${list.join('')}</div><button class="linkbtn" data-back>이름 다시 입력</button>`;
+      card.innerHTML = `${head}<div class="gpick">${list.join('')}</div><button class="linkbtn" data-back>이름 다시 입력</button>${cancel}`;
+      bindCancel();
       $$('[data-g]', card).forEach((b) => (b.onclick = async () => {
         try { handleJoin(name, await api('join', { name, group: Number(b.dataset.g) })); } catch (_) {}
       }));
@@ -478,12 +486,19 @@
   }
   function handleJoin(name, d) {
     if (d.ok) {
+      const changed = !!me && (me.name !== d.name || me.group !== d.group);
+      if (changed) {
+        // 다른 이름으로 바꾸면 이전 이름으로 입력 중이던 의견은 비움
+        noteDraft = null; store.del(P + 'note');
+        leaderDirty = false; showAll = false;
+      }
       me = { name: d.name, group: d.group };
       saveMe();
+      gtabSig = '';
       // 이름 확인 후 확인 화면 없이 발표자가 띄운 화면으로 바로 입장
       tab = cur === TIMER_SLIDE ? 'group' : 'screen';
       enterAudience();
-      toast(`${me.name} 선생님 · ${me.group}분임(${C.GROUPS[me.group - 1].topic}) 배정`);
+      toast(`${changed ? '이름 변경 · ' : ''}${me.name} 선생님 · ${me.group}분임(${C.GROUPS[me.group - 1].topic}) 배정`);
     } else if (d.candidates) showJoin('pick', { name, candidates: d.candidates });
     else showJoin('pick', { name, rosterSize: d.rosterSize });
   }
@@ -496,8 +511,10 @@
   }
   function updateMeChip() {
     if (!me) return;
-    $('#meChip').innerHTML = `<span class="g" style="--c:${groupColor(me.group)}">${me.group}분임</span><span class="n">${esc(me.name)} 선생님</span>`;
+    $('#meChip').innerHTML = `<span class="g" style="--c:${groupColor(me.group)}">${me.group}분임</span><span class="n">${esc(me.name)} 선생님</span><span class="ed" aria-hidden="true">✎</span>`;
   }
+  // 왼쪽 위 '분임 · 이름'을 누르면 이름 변경
+  $('#meChip').onclick = () => { if (me && !isPresenter) showJoin('name'); };
 
   // ---------- 탭 ----------
   function setTab(t) {
@@ -814,12 +831,7 @@
       <div class="gbox"><h5><span>③ 분임 최종 의견</span><span class="st" data-rst></span></h5>${fin}</div>
       <button class="linkbtn" data-relogin>이름 다시 입력 · 분임 변경</button>`;
 
-    $('[data-relogin]', root).onclick = async () => {
-      if (!confirm('이름을 다시 입력하시겠습니까?')) return;
-      await api('leave', {}, true).catch(() => {});
-      me = null; saveMe(); gtabSig = ''; noteDraft = null; store.del(P + 'note');
-      showJoin('name');
-    };
+    $('[data-relogin]', root).onclick = () => showJoin('name');
     $('[data-toggleall]', root).onclick = () => { showAll = !showAll; updateGroupTab(); };
 
     // ① 나의 의견
