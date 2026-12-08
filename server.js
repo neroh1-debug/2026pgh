@@ -15,6 +15,7 @@ const PIN = process.env.PIN || '0821';
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const STATE_FILE = path.join(__dirname, 'state.json');
 const ROSTER_FILE = path.join(__dirname, 'roster.csv');
+const ROSTER_LOCAL = path.join(__dirname, 'roster.local.csv');
 const PLAN = CFG.PLAN;
 const TOTAL_SLIDES = PLAN.length;
 const NG = CFG.GROUPS.length;
@@ -36,8 +37,8 @@ let state = {
   roster: [],      // { name, group, leader, note }
   people: {},      // { [clientId]: { name, group, ts } }
   leaders: {},     // { [group]: name }
-  reports: {},     // { [group]: { achieve, issue, propose, status, by, ts } }  분임장 최종 의견
-  notes: {},       // { [group]: { [name]: { achieve, issue, propose, ts } } }  분임원 개인 의견
+  reports: {},     // { [group]: { review, propose, status, by, ts } }  분임장 최종 의견
+  notes: {},       // { [group]: { [name]: { review, propose, ts } } }  분임원 개인 의견
   comments: {},    // { [group]: [{ id, t, name, ts, hidden }] }
   timer: { dur: 20 * 60000, end: null, left: 20 * 60000 },
 };
@@ -57,11 +58,26 @@ const tokens = new Set(state.tokens || []);
 const norm = (s) => String(s || '').replace(/\s+/g, '').toLowerCase();
 const YES = /^(o|ㅇ|○|●|v|y|yes|1|예|분임장|장|true)$/i;
 
+// 명단 형식 두 가지
+//  ① 한 줄에 한 명:   이름, 분임, 분임장(O), 비고
+//  ② 한 줄에 한 분임: 1: 이름, 이름, *분임장이름 ...   (줄 대신 ; 로 구분해도 됨 — Render 환경변수용)
 function parseRoster(text) {
   const out = [];
-  for (const raw of String(text || '').split(/\r?\n/)) {
+  for (const raw of String(text || '').split(/\r?\n|;/)) {
     const line = raw.replace(/^﻿/, '').trim();
     if (!line || line.startsWith('#')) continue;
+    const gl = line.match(/^(\d+)\s*(?:분임)?\s*:\s*(.+)$/);
+    if (gl) {
+      const group = Number(gl[1]);
+      if (group < 1 || group > NG) continue;
+      for (let nm of gl[2].split(/[,、/]/)) {
+        nm = nm.trim();
+        if (!nm) continue;
+        const leader = nm.startsWith('*');
+        out.push({ name: nm.replace(/^\*/, '').trim().slice(0, 20), group, leader, note: '' });
+      }
+      continue;
+    }
     const cols = line.split(/\t|,/).map((c) => c.trim());
     const name = cols[0];
     const gm = String(cols[1] || '').match(/\d+/);
@@ -78,11 +94,23 @@ function rosterText() {
 function applyRosterLeaders() {
   for (const r of state.roster) if (r.leader) state.leaders[r.group] = r.name;
 }
+// 실제 명단은 공개 저장소에 올리지 않음: roster.local.csv(업로드 제외) → 환경변수 ROSTER → roster.csv(예시) 순서로 읽음
+function loadRoster() {
+  const sources = [
+    () => fs.readFileSync(ROSTER_LOCAL, 'utf8'),
+    () => process.env.ROSTER || '',
+    () => fs.readFileSync(ROSTER_FILE, 'utf8'),
+  ];
+  for (const src of sources) {
+    let list = [];
+    try { list = parseRoster(src()); } catch (_) { /* 없음 */ }
+    if (list.length) return list;
+  }
+  return [];
+}
 if (!state.roster.length) {
-  try {
-    state.roster = parseRoster(fs.readFileSync(ROSTER_FILE, 'utf8'));
-    applyRosterLeaders();
-  } catch (_) { /* 명단 없음 */ }
+  state.roster = loadRoster();
+  applyRosterLeaders();
 }
 
 // ---------- 집계 ----------
@@ -155,6 +183,7 @@ function publicState() {
     clients: [...clients.values()].filter((c) => !c.presenter).length,
     joined: new Set(Object.values(state.people).map((p) => p.name)).size,
     rosterSize: state.roster.length,
+    epoch: state.epoch || 0,
   };
 }
 function findSpot(id) {
@@ -493,8 +522,14 @@ const server = http.createServer(async (req, res) => {
       const n = Number(body.slide);
       if (n >= 1 && n <= TOTAL_SLIDES) state.slide = n;
     } else if (action === 'reset') {
-      delete state.responses[Number(body.slide)];
-      delete state.reveal[Number(body.slide)];
+      // 응답 초기화: 모든 슬라이드 응답 + 모든 분임의 개인 의견·최종 의견·댓글을 지움 (명단·입장·분임장 지정은 유지)
+      state.responses = {};
+      state.reveal = {};
+      state.notes = {};
+      state.reports = {};
+      state.comments = {};
+      if (state.spotlight && state.spotlight.startsWith('o:')) state.spotlight = null;
+      state.epoch = (state.epoch || 0) + 1;
     } else if (action === 'reveal') {
       const s = Number(body.slide);
       if (body.on && s in ANSWERS) state.reveal[s] = true; else delete state.reveal[s];
@@ -526,7 +561,7 @@ const server = http.createServer(async (req, res) => {
     } else if (action === 'roster') {
       if (typeof body.text === 'string') {
         state.roster = parseRoster(body.text);
-        fs.writeFile(ROSTER_FILE, '﻿이름,분임,분임장,비고\n' + rosterText().replace(/\t/g, ','), () => {});
+        fs.writeFile(ROSTER_LOCAL, '﻿이름,분임,분임장,비고\n' + rosterText().replace(/\t/g, ','), () => {});
         state.leaders = {};
         applyRosterLeaders();
         // 이미 입장한 사람은 새 명단 기준으로 분임 재배정

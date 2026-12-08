@@ -54,7 +54,7 @@
         <path class="draw" style="--len:950;--d:.1s" d="M395,-10 V397 A200,200 0 0 1 195,597 H-10" fill="none" stroke="#224b99" stroke-width="50"/>
       </svg>
       <h2 class="abs a zoom" style="left:70px;top:88px;margin:0;font-size:80px;font-weight:800;color:var(--navy);line-height:1.15;--d:.4s">진행<br>순서</h2>
-      ${[['설문결과 소개', '교육주체 설문으로 돌아본 2026학년도'], ['분임별 주제토의', '8개 분임 · 영역별 성과와 과제, 실천 제안'], ['토의결과 공유', '분임장 발표 · 공감 나누기'], ['차년도 교육활동 의견수렴', '2027학년도를 함께 그리기']]
+      ${[['설문결과 소개', '교육주체 설문으로 돌아본 2026학년도'], ['분임별 주제토의', '7개 분임 · 2026학년도 돌아보기와 2027학년도 제안'], ['토의결과 공유', '분임장 발표 · 공감 나누기'], ['차년도 교육활동 의견수렴', '2027학년도를 함께 그리기']]
         .map(([t, s], i) => `<div class="ag-row a right" style="top:${96 + i * 128}px;--d:${0.5 + i * 0.15}s"><b>0${i + 1}</b><div><div class="t">${t}</div><div class="s">${s}</div></div></div>`).join('')}`,
 
     ice: (n) => `${H(0)}${CLOUD(n, '올 한해 나의 교육활동을 <span class="hl">한 마디</span>로 표현한다면?', '휴대폰으로 떠오르는 한 마디를 보내 주십시오')}`,
@@ -133,11 +133,11 @@
 
     guide: () => `${H(2)}${T('토의 진행 방법')}
       <div class="flow four">
-        ${[['개인 의견 입력', '분임원 각자', '좋았던 점 · 개선할 점<br>실천 제안 입력'], ['의견 함께 보며 토론', '분임원 모두', '[모두의 의견 보기]로<br>확인하며 말로 토론'], ['최종 의견 정리', '분임장', '토론 내용을 요약하여<br>분임 최종 의견 작성'], ['실시간 공유', '전체', '전체 화면 공유<br>공감 ♥ · 댓글(익명 가능)']]
+        ${[['개인 의견 입력', '분임원 각자', '2026학년도 돌아보기<br>2027학년도 제안사항 입력'], ['의견 함께 보며 토론', '분임원 모두', '[모두의 의견 보기]로<br>확인하며 말로 토론'], ['최종 의견 정리', '분임장', '토론 내용을 요약하여<br>분임 최종 의견 작성'], ['실시간 공유', '전체', '전체 화면 공유<br>공감 ♥ · 댓글(익명 가능)']]
           .map(([h, who, s], i) => `<div class="fl f${i + 1} a up" style="--d:${0.4 + i * 0.25}s"><div class="n">${i + 1}</div><div class="who">${who}</div><div class="h">${h}</div><div class="s">${s}</div></div>${i < 3 ? `<div class="arr a fade" style="--d:${0.55 + i * 0.25}s">→</div>` : ''}`).join('')}
       </div>
       <div class="rules">
-        <div class="ru a left" style="--d:1.5s"><b>입력 위치</b><span>휴대폰 <em>우리 분임</em> 탭 · 입력 내용 자동 저장</span></div>
+        <div class="ru a left" style="--d:1.5s"><b>입력 위치</b><span>휴대폰 <em>우리 분임</em> 탭 · 입력 후 <em>저장</em></span></div>
         <div class="ru a left" style="--d:1.7s"><b>입력 항목</b><span>${C.FIELDS.map((f) => f.label).join(' · ')}</span></div>
       </div>`,
 

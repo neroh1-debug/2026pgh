@@ -78,7 +78,6 @@
     if (animate) replay(); else el.classList.add('play');
     $('#pg').textContent = `${n} / ${N}`;
     $('#audPg').textContent = `${n} / ${N}`;
-    $('#resetBtn').classList.toggle('invisible', !SLIDES[n - 1].interact);
     $('#tCtl').classList.toggle('hidden', n !== TIMER_SLIDE);
     updateAnsBtn();
     renderReports();
@@ -276,7 +275,7 @@
         const st = $('[data-sst]', sc);
         st.className = 'st ' + cls; st.textContent = cls ? txt : '미작성';
         const rep = reports[g] || {};
-        $('[data-spv]', sc).textContent = rep.propose || rep.achieve || rep.issue || '';
+        $('[data-spv]', sc).textContent = rep.propose || rep.review || '';
       }
     });
   }
@@ -381,6 +380,20 @@
     es.addEventListener('state', (e) => {
       const s = JSON.parse(e.data);
       offset = s.timer.now - Date.now();
+      // 발표자가 '응답 초기화'를 누르면 휴대폰에 남은 내 응답·입력 중인 의견도 비움
+      const ep = String(s.epoch || 0);
+      if (store.get(P + 'epoch') !== ep) {
+        if (store.get(P + 'epoch') !== null) {
+          mine = {}; saveMine();
+          noteDraft = null; store.del(P + 'note');
+          reports = {}; notes = {}; comments = {};
+          leaderDirty = false; gtabSig = '';
+          $$('[data-total]').forEach((t) => { delete t.dataset.v; });
+          $$('.cm-strip').forEach((st) => { delete st.dataset.ready; $('.cm-items', st).innerHTML = ''; });
+          if (!isPresenter && cur) { renderPanel(); updateGroupTab(true); }
+        }
+        store.set(P + 'epoch', ep);
+      }
       for (const [n, r] of Object.entries(s.results)) if (r.total === 0 && mine[n] !== undefined) { delete mine[n]; saveMine(); }
       const slideChanged = !last || last.slide !== s.slide;
       const ansKey = (x) => JSON.stringify(x && x.results[x.slide] && x.results[x.slide].answer);
@@ -1095,7 +1108,9 @@
   $('#qrBigBtn').onclick = openQrBig;
   $('#qrCard').onclick = openQrBig;
   $('#adminBtn').onclick = openAdmin;
-  $('#resetBtn').onclick = () => { if (confirm(`${cur}쪽의 응답을 모두 지우시겠습니까?`)) api('reset', { slide: cur }); };
+  $('#resetBtn').onclick = () => {
+    if (confirm('모든 슬라이드의 응답과 모든 분임의 기록(개인 의견·최종 의견·댓글·공감)을 지우시겠습니까?\n명단과 입장 기록, 분임장 지정은 그대로 유지됩니다. 지운 내용은 되돌릴 수 없습니다.')) api('reset', {}).then(() => toast('모든 응답과 분임 기록을 초기화했습니다.')).catch(() => {});
+  };
   $('#exitBtn').onclick = () => { store.del(P + 'token'); token = null; history.replaceState(null, '', '/'); enterAudience(); };
   $('#qBtn').onclick = () => { $('#admin').classList.remove('open'); $('#drawer').classList.toggle('open'); };
   $$('.dclose').forEach((b) => (b.onclick = () => b.closest('.drawer').classList.remove('open')));
