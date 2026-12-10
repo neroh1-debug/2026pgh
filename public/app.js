@@ -75,6 +75,7 @@
     cur = n;
     const el = slideEl(n);
     el.classList.add('active');
+    layoutVoices(el);
     if (animate) replay(); else el.classList.add('play');
     $('#pg').textContent = `${n} / ${N}`;
     $('#audPg').textContent = `${n} / ${N}`;
@@ -88,6 +89,46 @@
       updateTabDot();
     }
   }
+  // 마무리 말풍선 흩어 놓기: 실제 크기를 재서 서로·가운데 인사말·QR·질문 버튼과 겹치지 않게 배치
+  // 고정 시드를 써서 발표 화면과 휴대폰에서 같은 모양으로 나옴
+  function layoutVoices(el) {
+    const wrap = $('[data-voices]', el);
+    if (!wrap || wrap.dataset.laid) return;
+    const W = 1440, Hh = 810, GAP = 10;
+    let seed = 20261210;
+    const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const c = $('.vo-center', wrap);
+    const blocked = [
+      { x: c.offsetLeft - 18, y: c.offsetTop - 18, w: c.offsetWidth + 36, h: c.offsetHeight + 36 }, // 가운데 인사말
+      { x: 0, y: 0, w: 210, h: 78 },          // 왼쪽 위 '질문 확인' 버튼
+      { x: W - 170, y: Hh - 190, w: 170, h: 190 }, // 오른쪽 아래 QR 카드
+    ];
+    const over = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) + GAP) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) + GAP);
+    const items = $$('.vbub', wrap).map((b) => ({ b, w: b.offsetWidth, h: b.offsetHeight }));
+    // 감사 응답을 먼저(위쪽 레이어) 자리 잡게 하고, 나머지는 큰 것부터
+    items.sort((p, q) => (q.b.classList.contains('th') - p.b.classList.contains('th')) || (q.w * q.h - p.w * p.h));
+    const placed = [];
+    for (const it of items) {
+      let best = null, bestScore = Infinity;
+      for (let k = 0; k < 900; k++) {
+        const r = { x: 16 + rnd() * (W - 32 - it.w), y: 16 + rnd() * (Hh - 32 - it.h), w: it.w, h: it.h };
+        let s = 0;
+        for (const p of placed) s += over(r, p);
+        for (const p of blocked) s += over(r, p) * 4;
+        if (s < bestScore) { bestScore = s; best = r; if (s === 0) break; }
+      }
+      it.b.style.left = Math.round(best.x) + 'px';
+      it.b.style.top = Math.round(best.y) + 'px';
+      placed.push(best);
+    }
+    wrap.dataset.laid = '1';
+    // 글꼴이 아직 안 받아졌으면 받아진 뒤 크기를 다시 재서 한 번 더 배치
+    if (document.fonts && document.fonts.status !== 'loaded' && !wrap.dataset.refont) {
+      wrap.dataset.refont = '1';
+      document.fonts.ready.then(() => { delete wrap.dataset.laid; layoutVoices(el); });
+    }
+  }
+
   function replay() {
     const el = slideEl(cur);
     el.classList.remove('play');

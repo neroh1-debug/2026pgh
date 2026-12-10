@@ -190,7 +190,21 @@
       <div class="cloud-empty a fade" style="--d:.8s;top:470px" data-empty="${n}">휴대폰으로 의견을 보내 주십시오<span class="dots"><span>.</span><span>.</span><span>.</span></span></div>
       ${TOTAL(n)}`,
 
-    pledge: (n) => `${H(4)}${CLOUD(n, '수고한 나 자신과 동료 선생님에게 건네는 <span class="hl" style="color:var(--teal)">5글자</span>', '휴대폰으로 5글자 응원의 말을 보내 주십시오')}`,
+    // 학생·학부모의 목소리: 말풍선이 한꺼번에 흩어져 나타나고, 가운데에 선생님들께 드리는 인사
+    voices: () => {
+      const V = C.VOICES || [];
+      const rot = (i) => (((i * 37) % 9) - 4) * 0.7; // -2.8 ~ 2.8도, 고정값
+      return `<div class="vo-wrap" data-voices>
+        ${V.map((v, i) => `<div class="vbub a pop ${v.who === '학부모' ? 'p' : 's'}${v.thanks ? ' th' : ''}${v.t.length > 45 ? ' long' : ''}" style="--d:${(0.25 + ((i * 7) % 5) * 0.03).toFixed(2)}s">
+          <div class="in${i % 2 ? ' r' : ''}" style="--r:${rot(i)}deg"><b class="who">${v.who}</b>${esc(v.t)}${v.n > 1 ? `<span class="cnt3">×${v.n}</span>` : ''}</div></div>`).join('')}
+        <div class="vo-center a zoom" style="--d:1.1s">
+          <div class="k">학생 · 학부모가 전한 목소리</div>
+          <h2>선생님, 올 한 해<br><span>정말 수고 많으셨습니다</span></h2>
+          <p>지나온 성장은 선생님들의 열정 덕분입니다</p>
+          <small>2026 교육주체 설문 서술형 응답</small>
+        </div>
+      </div>`;
+    },
 
     end: () => `
       <svg class="abs" width="1440" height="810" viewBox="0 0 1440 810" style="left:0;top:0">

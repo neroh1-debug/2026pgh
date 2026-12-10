@@ -550,3 +550,25 @@ input, textarea { font-family: inherit; }
 /* 분임 관리: 이전 명단 불러오기 */
 .adm .sel { flex: 1; height: 38px; border: 2px solid #dde3ef; border-radius: 10px; padding: 0 10px; font-family: inherit; font-size: 13.5px; font-weight: 600; color: #334; background: #fff; }
 .adm .sel:focus { border-color: var(--navy); outline: none; }
+
+/* ---------- 마무리: 학생·학부모의 목소리 ---------- */
+[data-key="voices"] { background: radial-gradient(ellipse at 50% 50%, #ffffff 0%, #f3f6fc 60%, #e9eff9 100%); }
+.vo-wrap { position: absolute; inset: 0; }
+.vbub { position: absolute; left: 0; top: 0; max-width: 250px; z-index: 1; }
+.vbub.th { max-width: 300px; z-index: 3; }
+.vbub.long { max-width: 330px; }
+.vbub .in { position: relative; transform: rotate(var(--r)); background: #fff; border: 2px solid #d6e0f2; border-radius: 18px; padding: 7px 13px 8px; font-size: 15px; font-weight: 600; line-height: 1.4; color: #2a3550; word-break: keep-all; overflow-wrap: anywhere; box-shadow: 0 6px 16px rgba(20, 40, 90, .08); }
+.vbub.p .in { border-color: #bfe3df; background: #f3fbfa; }
+.vbub.th .in { font-size: 18.5px; font-weight: 700; color: var(--navy-d); border-color: #f2b8b4; background: #fff6f5; }
+.vbub .in::after { content: ''; position: absolute; left: 22px; bottom: -11px; width: 18px; height: 12px; background: inherit; border: inherit; border-top: 0; border-right: 0; transform: skewX(35deg); border-radius: 0 0 0 4px; }
+.vbub .in.r::after { left: auto; right: 22px; transform: skewX(-35deg); border-left: 0; border-right: inherit; border-radius: 0 0 4px 0; }
+.vbub .who { display: block; font-size: 11px; font-weight: 800; letter-spacing: .04em; color: var(--navy); margin-bottom: 2px; }
+.vbub.p .who { color: var(--teal); }
+.vbub.th .who { color: var(--red); }
+.vbub .cnt3 { display: inline-block; margin-left: 6px; font-size: 13px; font-weight: 800; color: #fff; background: var(--navy); border-radius: 9px; padding: 0 7px; vertical-align: 2px; }
+.vo-center { position: absolute; left: 450px; top: 280px; width: 540px; padding: 24px 28px 20px; text-align: center; background: #fff; border-radius: 30px; box-shadow: 0 20px 50px rgba(20, 40, 90, .16); border: 3px solid #e3e9f4; z-index: 2; }
+.vo-center .k { font-size: 19px; font-weight: 800; color: var(--teal); }
+.vo-center h2 { margin: 6px 0 8px; font-size: 40px; line-height: 1.25; font-weight: 800; color: var(--navy-d); letter-spacing: -0.035em; }
+.vo-center h2 span { color: var(--navy); }
+.vo-center p { margin: 0; font-size: 20px; font-weight: 600; color: #4a5468; }
+.vo-center small { display: block; margin-top: 10px; font-size: 13px; color: #98a1b3; font-weight: 600; }
