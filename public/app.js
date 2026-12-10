@@ -26,6 +26,7 @@
   let qFilter = 'open';
   let es = null;
   let offset = 0; // 서버 시각 - 내 시각
+  let loadedBuild = null; // 이 화면을 연 시점의 서버 화면 파일 버전
   let tab = 'screen';
   let cid = store.get(P + 'cid');
   if (!cid) { cid = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set(P + 'cid', cid); }
@@ -431,6 +432,19 @@
     es.onerror = () => { conn.textContent = '재연결 중'; conn.classList.add('off'); };
     es.addEventListener('state', (e) => {
       const s = JSON.parse(e.data);
+      // 새 버전이 배포되면(화면 파일이 바뀌면) 열려 있던 화면을 자동으로 새로고침 — 연속 새로고침은 30초에 한 번까지
+      if (s.build) {
+        if (!loadedBuild) loadedBuild = s.build;
+        else if (s.build !== loadedBuild) {
+          let lastReload = 0;
+          try { lastReload = Number(sessionStorage.getItem(P + 'reloadAt') || 0); } catch (_) {}
+          if (Date.now() - lastReload > 30000) {
+            try { sessionStorage.setItem(P + 'reloadAt', String(Date.now())); } catch (_) {}
+            location.reload();
+            return;
+          }
+        }
+      }
       offset = s.timer.now - Date.now();
       // 발표자가 '응답 초기화'를 누르면 휴대폰에 남은 내 응답·입력 중인 의견도 비움
       const ep = String(s.epoch || 0);

@@ -19,6 +19,14 @@ const ROSTER_LOCAL = path.join(__dirname, 'roster.local.csv');
 const PLAN = CFG.PLAN;
 const TOTAL_SLIDES = PLAN.length;
 const NG = CFG.GROUPS.length;
+// 화면 파일 버전: 내용이 바뀌면 값이 달라짐 → 열려 있던 화면이 새 버전으로 자동 새로고침
+const BUILD = (() => {
+  const h = crypto.createHash('sha1');
+  for (const f of ['index.html', 'app.js', 'slides.js', 'config.js', 'styles.css']) {
+    try { h.update(fs.readFileSync(path.join(PUBLIC_DIR, f))); } catch (_) { /* 없음 */ }
+  }
+  return h.digest('hex').slice(0, 10);
+})();
 
 const INTERACTIONS = {};
 PLAN.forEach((p, i) => { if (p.interact) INTERACTIONS[i + 1] = p.interact; });
@@ -202,6 +210,7 @@ function publicState() {
     joined: new Set(Object.values(state.people).map((p) => p.name)).size,
     rosterSize: state.roster.length,
     epoch: state.epoch || 0,
+    build: BUILD,
   };
 }
 function findSpot(id) {
