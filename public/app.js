@@ -94,7 +94,7 @@
   function layoutVoices(el) {
     const wrap = $('[data-voices]', el);
     if (!wrap || wrap.dataset.laid) return;
-    const W = 1440, Hh = 810, GAP = 10;
+    const W = 1440, Hh = 810, GAP = 16;
     let seed = 20261210;
     const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     const c = $('.vo-center', wrap);
@@ -107,20 +107,31 @@
     const items = $$('.vbub', wrap).map((b) => ({ b, w: b.offsetWidth, h: b.offsetHeight }));
     // 감사 응답을 먼저(위쪽 레이어) 자리 잡게 하고, 나머지는 큰 것부터
     items.sort((p, q) => (q.b.classList.contains('th') - p.b.classList.contains('th')) || (q.w * q.h - p.w * p.h));
-    const placed = [];
-    for (const it of items) {
-      let best = null, bestScore = Infinity;
-      for (let k = 0; k < 900; k++) {
-        const r = { x: 16 + rnd() * (W - 32 - it.w), y: 16 + rnd() * (Hh - 32 - it.h), w: it.w, h: it.h };
-        let s = 0;
-        for (const p of placed) s += over(r, p);
-        for (const p of blocked) s += over(r, p) * 4;
-        if (s < bestScore) { bestScore = s; best = r; if (s === 0) break; }
+    // 정해진 시드 여러 개로 배치해 보고 겹침이 가장 적은 배치를 고름 (어느 화면에서나 같은 결과)
+    let bestPlan = null, bestTotal = Infinity;
+    for (let trial = 0; trial < 24 && bestTotal > 0; trial++) {
+      seed = 20261210 + trial * 7919;
+      const placed = [], plan = [];
+      let total = 0;
+      for (const it of items) {
+        let best = null, bestScore = Infinity;
+        for (let k = 0; k < 900; k++) {
+          const r = { x: 16 + rnd() * (W - 32 - it.w), y: 16 + rnd() * (Hh - 32 - it.h), w: it.w, h: it.h };
+          let s = 0;
+          for (const p of placed) s += over(r, p);
+          for (const p of blocked) s += over(r, p) * 4;
+          if (s < bestScore) { bestScore = s; best = r; if (s === 0) break; }
+        }
+        total += bestScore;
+        placed.push(best);
+        plan.push(best);
       }
-      it.b.style.left = Math.round(best.x) + 'px';
-      it.b.style.top = Math.round(best.y) + 'px';
-      placed.push(best);
+      if (total < bestTotal) { bestTotal = total; bestPlan = plan; }
     }
+    items.forEach((it, i) => {
+      it.b.style.left = Math.round(bestPlan[i].x) + 'px';
+      it.b.style.top = Math.round(bestPlan[i].y) + 'px';
+    });
     wrap.dataset.laid = '1';
     // 글꼴이 아직 안 받아졌으면 받아진 뒤 크기를 다시 재서 한 번 더 배치
     if (document.fonts && document.fonts.status !== 'loaded' && !wrap.dataset.refont) {
