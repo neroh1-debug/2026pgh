@@ -572,3 +572,55 @@ input, textarea { font-family: inherit; }
 .vo-center h2 span { color: var(--navy); }
 .vo-center p { margin: 0; font-size: 20px; font-weight: 600; color: #4a5468; }
 .vo-center small { display: block; margin-top: 10px; font-size: 13px; color: #98a1b3; font-weight: 600; }
+
+/* ---------- 설문 결과 (6~9쪽) ---------- */
+.svc { overflow: visible; }
+.svc text { fill: #1d2b4a; font-weight: 700; }
+.svc .ax { font-size: 18px; fill: #7a8599; font-weight: 600; }
+.svc .lg { font-size: 20px; fill: #4a5468; }
+.svc .who { font-size: 34px; font-weight: 800; }
+.svc .n { font-size: 20px; fill: #6b7487; font-weight: 600; }
+.svc .v25 { font-size: 21px; fill: #6b7487; }
+.svc .v26 { font-size: 32px; font-weight: 800; }
+.svc .dl { font-size: 34px; font-weight: 800; }
+.svc .u { font-size: 20px; fill: #6b7487; }
+.svc .gh { font-size: 22px; fill: #6b7487; font-weight: 800; }
+.svc .lb { font-size: 23px; }
+.svc .vl { font-size: 26px; font-weight: 800; }
+.sv-take { position: absolute; left: 70px; top: 712px; width: 1190px; padding: 15px 26px; border-radius: 18px; background: #eef3fc; font-size: 27px; font-weight: 600; color: #1d2b4a; }
+.sv-card { position: absolute; border-radius: 24px; background: #f6f8fc; padding: 20px 28px 16px; }
+.sv-card h4, .sv-panel h4 { margin: 0 0 10px; font-size: 22px; font-weight: 800; color: #1d2b4a; }
+.sv-cols { display: flex; justify-content: space-around; align-items: flex-end; }
+.sv-cols .c { flex: 1; text-align: center; }
+.sv-cols .c b { display: block; font-size: 24px; font-weight: 800; color: #4a5468; }
+.sv-cols .c b i { font-style: normal; font-size: 16px; }
+.sv-cols .b { width: 64px; margin: 4px auto 0; border-radius: 5px 5px 0 0; background: var(--c); opacity: .38; transform: scaleY(0); transform-origin: bottom; }
+.slide.play .sv-cols .b { animation: grow .9s cubic-bezier(.2, .8, .2, 1) var(--d) forwards; }
+.sv-cols .on .b { opacity: 1; }
+.sv-cols .on b { font-size: 31px; color: #1d2b4a; }
+.sv-cols span { display: block; border-top: 2px solid #cfd7e6; padding-top: 6px; font-size: 20px; font-weight: 700; color: #4a5468; }
+.sv-notes { position: absolute; margin: 0; padding: 0; list-style: none; font-size: 21px; font-weight: 600; line-height: 1.4; color: #3a4660; word-break: keep-all; }
+.sv-notes li { margin-bottom: 8px; }
+.sv-notes b { color: var(--navy); margin-right: 6px; }
+.sv-panel { position: absolute; top: 284px; width: 590px; height: 494px; border-radius: 26px; background: #f6f8fc; padding: 20px 28px; }
+.sv-panel .ph { display: flex; align-items: baseline; gap: 12px; padding-bottom: 8px; margin-bottom: 12px; border-bottom: 2px solid #e2e8f2; }
+.sv-panel .ph .sw { width: 8px; height: 30px; border-radius: 4px; align-self: center; }
+.sv-panel .ph b { font-size: 32px; font-weight: 800; color: #1d2b4a; }
+.sv-panel .ph small { font-size: 20px; font-weight: 600; color: #6b7487; }
+.sv-panel .ph em { margin-left: auto; font-style: normal; font-size: 38px; font-weight: 800; color: #1d2b4a; }
+.sv-panel .ph em i { font-style: normal; font-size: 22px; }
+.sv-panel h4.w { margin-top: 16px; }
+.sv-panel .ln { display: flex; justify-content: space-between; font-size: 23px; font-weight: 600; line-height: 1.6; color: #3a4660; }
+.sv-panel .ln b { font-weight: 800; color: #1d2b4a; }
+.sv-panel .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+.sv-panel .chips span { font-size: 21px; font-weight: 600; line-height: 1.5; color: #3a4660; }
+.sv-panel .chips span::before { content: '✓ '; font-weight: 800; }
+.sv-shift { position: absolute; left: 70px; top: 244px; width: 1210px; }
+.sv-shift .sh { display: grid; grid-template-columns: 130px 350px 60px 1fr; align-items: center; gap: 16px; min-height: 152px; margin-bottom: 14px; padding: 0 28px 0 20px; border-radius: 24px; background: #f6f8fc; border-left: 10px solid var(--c); }
+.sv-shift .hd { min-height: 0; margin-bottom: 8px; background: none; border-left-color: transparent; font-size: 22px; font-weight: 800; color: #6b7487; }
+.sv-shift .w { font-size: 34px; font-weight: 800; color: #1d2b4a; }
+.sv-shift .f { font-size: 23px; font-weight: 600; line-height: 1.45; color: #5a657b; word-break: keep-all; }
+.sv-shift .ar { font-size: 40px; font-weight: 800; color: #a9b6d0; text-align: center; }
+.sv-shift .t b { font-size: 33px; font-weight: 800; color: #1d2b4a; }
+.sv-shift .t div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.sv-shift .t span { font-size: 20px; font-weight: 700; color: #3a4660; background: #fff; border: 2px solid #dfe6f2; border-radius: 12px; padding: 3px 12px; white-space: nowrap; }

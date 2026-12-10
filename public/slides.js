@@ -10,6 +10,9 @@
   const H = (sec) => `<div class="hdr">${sec ? `${SECN(sec)} ${C.SECTIONS[sec - 1]}` : E.title}</div><div class="bar"></div>`;
   const T = (text, top = 162, d = 0.1) => `<h2 class="ttl a left" style="top:${top}px;--d:${d}s">${text}</h2>`;
   const TOTAL = (n) => `<div class="resp-total a fade" style="--d:.6s"><span data-total="${n}">0</span>명 참여</div>`;
+  const SVNOTE = (t) => `<p class="abs a fade" style="left:70px;top:238px;margin:0;font-size:22px;font-weight:600;color:#6b7487;--d:.25s">${t}</p>`;
+  // 세로 막대 (0~100% 기준), on = 강조
+  const SVCOLS = (rows, color, h, d) => `<div class="sv-cols" style="--c:${color}">${rows.map((r, i) => `<div class="c${r.on ? ' on' : ''}"><b>${r.txt || (r.pct % 1 ? r.pct.toFixed(1) : r.pct)}<i>%</i></b><div class="b" style="height:${(r.pct / 100) * h}px;--d:${(d + i * 0.15).toFixed(2)}s"></div><span>${r.label}</span></div>`).join('')}</div>`;
   const QUIZ = () => `<div class="quiz-badge a down" style="--d:0s">QUIZ</div>`;
   const BARROWS = (n, options, top, rowH, startD = 0.5) => `
     <div class="choice-list" data-choice="${n}" style="top:${top}px">
@@ -68,13 +71,6 @@
       <h2 class="abs a up" style="left:100px;top:340px;margin:0;font-size:84px;font-weight:800;color:var(--navy);letter-spacing:-0.035em;--d:.55s">${C.SECTIONS[p.n - 1]}</h2>
       <p class="abs a fade" style="left:104px;top:578px;margin:0;font-size:30px;font-weight:600;color:#6b7487;--d:1s">${['교육주체 설문으로 돌아본 우리 학교의 한 해', '지나온 성장을 돌아보고, 함께할 도약을 설계합니다', '분임별 토의 결과 공유', '2027학년도 교육활동에 대한 선생님들의 의견 수렴'][p.n - 1]}</p>`,
 
-    svResp: () => `${H(1)}${T('교육주체 설문 개요')}
-      <p class="abs a fade" style="left:70px;top:244px;margin:0;font-size:26px;font-weight:600;color:#6b7487;--d:.3s">연구학교 자체평가를 위한 교육주체 설문 · ${S.period}</p>
-      <div class="stat-row">
-        ${S.respondents.map((r, i) => `<div class="stat a up" style="--d:${0.5 + i * 0.2}s"><div class="k">${r.who}</div><div class="v"><span class="cnt" data-to="${r.n}" data-d="${0.6 + i * 0.2}">0</span><small>명</small></div></div>`).join('')}
-      </div>
-      <p class="big abs a up" style="left:0;right:0;top:640px;font-size:42px;--d:1.5s">총 <span class="cnt hl" data-to="${S.respondents.reduce((a, r) => a + r.n, 0)}" data-d="1.6">0</span>명의 목소리를 모았습니다</p>`,
-
     quiz: (n, p) => {
       const q = C.QUIZ[p.q];
       return `${H(1)}${QUIZ()}
@@ -82,46 +78,80 @@
         ${BARROWS(n, q.options, 330, 84, 0.5)}${TOTAL(n)}`;
     },
 
-    svGrowth: () => {
-      const max = 100;
-      return `${H(1)}${T('학생이 느낀 역량 성장')}
-        <p class="abs a fade" style="left:70px;top:244px;margin:0;font-size:24px;font-weight:600;color:#6b7487;--d:.3s">“도움이 되었다” 긍정 응답 비율 · 학생 ${S.respondents[0].n}명</p>
-        <div class="hbars">
-          ${S.growth.map((g, i) => `<div class="hb${i === 0 ? ' top' : ''}"><div class="l">${esc(g.label)}</div>
-            <div class="tr"><div class="f" style="width:${(g.pct / max) * 100}%;--d:${0.5 + i * 0.15}s"></div></div>
-            <div class="v a fade" style="--d:${1.1 + i * 0.15}s">${g.pct.toFixed(1)}<small>%</small></div></div>`).join('')}
-        </div>
-        <div class="tcards">
-          <div class="tc-h a fade" style="--d:.6s">교원 ${S.respondents[2].n}명 응답</div>
-          ${S.teacher.map((t, i) => `<div class="tc a right" style="--d:${0.8 + i * 0.25}s"><div class="v">${t.pct.toFixed(1)}<small>%</small></div><div class="l">${esc(t.label)}</div></div>`).join('')}
-        </div>`;
+    // ---------- 설문 결과 (2026 자공고 2.0 만족도 조사) ----------
+    // 6쪽: 세 주체의 2025 → 2026 만족도 (한 축 위의 두 점)
+    svOverall: () => {
+      const lo = 90, hi = 100, x0 = 260, x1 = 860, y0 = 72, rowH = 112;
+      const X = (v) => x0 + ((v - lo) / (hi - lo)) * (x1 - x0);
+      const yEnd = y0 + rowH * 3 - 34;
+      return `${H(1)}${T('2026 자공고 2.0 만족도 조사 결과')}${SVNOTE('문항별 긍정 응답 비율의 평균 · 긍정 응답 = 매우 만족 + 만족 + 보통')}
+        <svg class="abs svc" style="left:70px;top:290px" width="1300" height="440" viewBox="0 0 1300 440">
+          <g class="a fade" style="--d:.3s">
+            ${[90, 92, 94, 96, 98, 100].map((t) => `<line x1="${X(t)}" x2="${X(t)}" y1="30" y2="${yEnd}" stroke="#e6eaf2"/><text x="${X(t)}" y="${yEnd + 28}" text-anchor="middle" class="ax">${t}${t === 100 ? '%' : ''}</text>`).join('')}
+            <circle cx="${x0 + 6}" cy="6" r="7" fill="#fff" stroke="#7a8599" stroke-width="3"/><text x="${x0 + 22}" y="13" class="lg">2025</text>
+            <circle cx="${x0 + 106}" cy="6" r="9" fill="#4a5468"/><text x="${x0 + 124}" y="13" class="lg">2026</text>
+            <text x="985" y="13" text-anchor="middle" class="lg">전년 대비</text><text x="1180" y="13" text-anchor="middle" class="lg">지속 운영 희망</text>
+          </g>
+          ${S.overall.map((r, i) => {
+            const y = y0 + i * rowH, a = X(r.y25), b = X(r.y26), d = r.y26 - r.y25;
+            return `<g class="a fade" style="--d:${0.5 + i * 0.3}s">
+              <rect x="0" y="${y - 22}" width="8" height="46" rx="4" fill="${r.color}"/>
+              <text x="24" y="${y + 2}" class="who">${r.who}</text><text x="24" y="${y + 30}" class="n">${r.n}명 응답</text>
+              <line x1="${a}" x2="${b}" y1="${y}" y2="${y}" stroke="${r.color}" stroke-width="5" opacity=".35"/>
+              <circle cx="${a}" cy="${y}" r="9" fill="#fff" stroke="${r.color}" stroke-width="4"/>
+              <circle cx="${b}" cy="${y}" r="13" fill="${r.color}" stroke="#fff" stroke-width="2"/>
+              <text x="${a}" y="${y + 38}" text-anchor="middle" class="v25">${r.y25}</text>
+              <text x="${b}" y="${y - 22}" text-anchor="middle" class="v26">${r.y26}</text>
+              <text x="985" y="${y + 11}" text-anchor="middle" class="dl">${d > 0 ? '+' : '−'}${Math.abs(d).toFixed(r.dp)}<tspan class="u">%p</tspan></text>
+              <text x="1180" y="${y + 11}" text-anchor="middle" class="dl">${r.keep.toFixed(1)}<tspan class="u">%</tspan></text></g>`;
+          }).join('')}
+        </svg>
+        <div class="sv-take a up" style="--d:1.6s"><b>학생 만족도 상승</b>, 학부모·교원은 97% 안팎의 높은 수준 유지</div>`;
     },
 
-    svVoice: () => {
-      const m = S.memorable;
-      const max = Math.max(...m.map((x) => x.n));
-      return `${H(1)}${T('학생의 목소리 · 기억에 남는 활동')}
-        <div class="vbars">
-          ${m.map((x, i) => `<div class="vb"><div class="num a pop" style="--d:${1 + i * 0.2}s">${x.n}<small>명</small></div>
-            <div class="col" style="height:${(x.n / max) * 300}px;--d:${0.4 + i * 0.2}s;background:${i ? 'var(--teal)' : 'var(--navy)'}"></div>
-            <div class="lb">${i + 1}위 · ${esc(x.label)}</div></div>`).join('')}
-        </div>
-        <div class="quotes">
-          <div class="qt a right" style="--d:.9s">주제와 모둠을 스스로 정하고<br><b>오랜 기간 협력한 경험</b>이 의미 있었다</div>
-          <div class="qt a right" style="--d:1.2s">부스를 직접 계획하고<br><b>지역 주민에게 과학 원리를 설명한 경험</b></div>
-          <div class="qt a right" style="--d:1.5s"><b>진로·대학 관련 활동</b>도<br>기억에 남는 활동으로 꼽혔다</div>
-          <p class="src a fade" style="--d:1.8s">학생 서술형 응답 요약</p>
-        </div>`;
+    // 7쪽: 학생 — 상위·하위 문항 + 사교육 필요성 감소 학년별
+    svStudent: () => {
+      const st = S.student, col = S.overall[0].color;
+      const lo = 80, hi = 100, x0 = 372, x1 = 690, rowH = 43;
+      const X = (v) => x0 + ((v - lo) / (hi - lo)) * (x1 - x0);
+      const block = (title, rows, top, d0) => `<g class="a fade" style="--d:${d0}s"><text x="0" y="${top}" class="gh">${title}</text>
+        ${rows.map((r, i) => { const y = top + 37 + i * rowH; return `<text x="${x0 - 20}" y="${y + 8}" text-anchor="end" class="lb">${esc(r.label)}</text>
+          <line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}" stroke="#e6eaf2" stroke-width="2"/>
+          <circle cx="${X(r.pct)}" cy="${y}" r="10" fill="${col}" stroke="#fff" stroke-width="2"/>
+          <text x="${x1 + 22}" y="${y + 9}" class="vl">${r.pct.toFixed(1)}</text>`; }).join('')}</g>`;
+      return `${H(1)}${T('학생: 만족도가 높은 문항과 낮은 문항')}${SVNOTE(`재학생 ${S.overall[0].n}명 · 15개 문항 중 상위 4개와 하위 4개 · 긍정 응답(보통 이상) 비율, %`)}
+        <svg class="abs svc" style="left:70px;top:282px" width="790" height="490" viewBox="0 0 790 490">
+          ${block('상위 4개', st.top, 22, 0.4)}${block('하위 4개', st.low, 246, 0.9)}
+          <g class="a fade" style="--d:.4s">${[80, 90, 100].map((t) => `<text x="${X(t)}" y="462" text-anchor="middle" class="ax">${t}</text>`).join('')}</g>
+        </svg>
+        <div class="sv-card a right" style="left:910px;top:286px;width:460px;--d:1.3s"><h4>사교육 필요성 감소 효과 · 학년별</h4>
+          ${SVCOLS(st.tutoring, col, 190, 1.5)}</div>
+        <ul class="sv-notes a fade" style="left:914px;top:640px;width:370px;--d:2s"><li><b>3학년</b> 교내 면접·진로진학 프로그램 도움</li><li><b>1·2학년</b> 학력 향상 프로그램 활성화 필요</li></ul>`;
     },
 
-    svNeeds: () => `${H(1)}${T('함께 풀어야 할 과제')}
-      <div class="needs">
-        ${[['학생', S.needs.student, 'var(--teal)'], ['교원', S.needs.teacher, 'var(--navy)']].map(([who, list, col], i) => `
-          <div class="nd a up" style="--d:${0.4 + i * 0.3}s;--c:${col}"><div class="who">${who}이 바라는 것</div>
-            ${list.map((x) => `<div class="it"><span>${esc(x.label)}</span><b>${x.v}</b></div>`).join('')}</div>`).join('')}
-      </div>
-      <div class="next a up" style="--d:1.2s"><span class="tag">2027 교육계획 반영 예정</span>
-        진로 분야별 사전 수요조사와 선택 프로그램 구성 · 일정 통합·역할 분담·공통 서식으로 업무 경감</div>`,
+    // 8쪽: 학부모 · 교원 — 강점과 눈여겨볼 문항
+    svParentTeacher: () => {
+      const [, p, t] = S.overall;
+      const head = (r) => `<div class="ph"><span class="sw" style="background:${r.color}"></span><b>${r.who}</b><small>${r.n}명</small><em>${r.y26}<i>%</i></em></div>`;
+      return `${H(1)}${T('학부모와 교원: 강점과 눈여겨볼 문항')}${SVNOTE('긍정 응답(매우 만족 + 만족 + 보통) 비율, %')}
+        <div class="sv-panel a up" style="left:70px;--d:.4s">${head(p)}
+          <h4>주요 문항</h4>
+          ${S.parent.main.map((x) => `<div class="ln"><span>${esc(x.label)}</span><b>${x.pct.toFixed(1)}</b></div>`).join('')}
+          <h4 class="w">눈여겨볼 문항 · 특성화 프로그램의 학력 향상 효과</h4>${SVCOLS(S.parent.effect, p.color, 118, 0.9)}</div>
+        <div class="sv-panel a up" style="left:690px;--d:.8s">${head(t)}
+          <h4>긍정 응답 100% 문항 ${S.teacher.full.length}개</h4>
+          <div class="chips">${S.teacher.full.map((x) => `<span>${esc(x)}</span>`).join('')}</div>
+          <h4 class="w">눈여겨볼 문항 · 업무 경감 노력</h4>${SVCOLS(S.teacher.workload, t.color, 118, 1.3)}</div>`;
+    },
+
+    // 9쪽: 요구의 변화
+    svShift: () => `${H(1)}${T('2025 → 2026, 달라진 요구')}
+      <div class="sv-shift">
+        <div class="sh hd a fade" style="--c:transparent;--d:.2s"><span></span><span>2025학년도</span><span></span><span>2026학년도</span></div>
+        ${S.shift.map((r, i) => `<div class="sh a up" style="--c:${S.overall[i].color};--d:${0.4 + i * 0.35}s"><div class="w">${S.overall[i].who}</div>
+          <div class="f">${esc(r.from)}</div><div class="ar">→</div>
+          <div class="t"><b>${esc(r.to)}</b><div>${r.detail.map((x) => `<span>${esc(x)}</span>`).join('')}</div></div></div>`).join('')}
+      </div>`,
 
     groups: () => `${H(2)}${T('분임 구성')}
       <p class="abs a fade" style="left:70px;top:244px;margin:0;font-size:24px;font-weight:600;color:#6b7487;--d:.3s">휴대폰의 <b style="color:var(--navy)">우리 분임</b> 탭에서 내 분임과 토의 기록 확인</p>
