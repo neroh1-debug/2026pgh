@@ -100,10 +100,10 @@ function parseRoster(text) {
   return out;
 }
 // 분임 관리 화면에 보여 줄 명단: 분임별 한 줄, 이름(분임번호)
-function rosterText() {
+function rosterText(roster = state.roster) {
   const lines = [];
   for (let g = 1; g <= NG; g++) {
-    const list = state.roster.filter((r) => r.group === g)
+    const list = roster.filter((r) => r.group === g)
       .map((r) => `${r.leader ? '*' : ''}${r.name}(${g}${r.note ? ', ' + r.note : ''})`);
     if (list.length) lines.push(list.join(', '));
   }
@@ -596,7 +596,11 @@ const server = http.createServer(async (req, res) => {
       const skipped = [...String(body.text || '').matchAll(NAME_GROUP)].filter((m) => { const g = Number(m[3]); return g < 1 || g > NG; }).map((m) => `${m[2].trim()}(${m[3]})`);
       return json(res, 200, { ok: true, count: state.roster.length, text: rosterText(), skipped });
     } else if (action === 'admin') {
-      return json(res, 200, { roster: rosterText(), count: state.roster.length, people: Object.values(state.people) });
+      // 기본 명단(Render 설정 ROSTER 등)도 함께 보내 '이전 명단 불러오기'에서 되돌릴 수 있게
+      let base = [];
+      try { base = parseRoster(process.env.ROSTER || ''); } catch (_) { /* 없음 */ }
+      if (!base.length) base = loadRoster();
+      return json(res, 200, { roster: rosterText(), count: state.roster.length, people: Object.values(state.people), defaultRoster: rosterText(base), defaultCount: base.length });
     } else if (action === 'release') {
       delete state.leaders[Number(body.g)];
     } else if (action === 'reopen') {

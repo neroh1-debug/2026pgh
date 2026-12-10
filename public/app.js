@@ -1051,20 +1051,51 @@
         · 여러 명은 쉼표·띄어쓰기·줄바꿈 아무것으로나 구분합니다.<br>
         · 분임장은 이름 앞에 <code>*</code> 표시: <code>*홍길동(1)</code> — 비워 두면 분임원 중 한 분이 휴대폰에서 맡습니다.<br>
         · 동명이인은 괄호 안에 구분 표시: <code>김민수(1, 수학)</code>, <code>김민수(3, 영어)</code></p>
+        <div class="row2" style="margin:0 0 8px"><select id="rosterLoad" class="sel"><option value="">이전 명단 불러오기…</option></select></div>
         <textarea id="rosterTa" spellcheck="false" placeholder="*홍길동(1), 김철수(1), 이영희(1)&#10;박지민(2), 최수아(2)"></textarea>
         <div class="row2"><button class="btn" id="rosterSave">명단 저장</button><span class="savest" id="rosterMsg"></span></div></div>
       <div><h4>분임 현황</h4><div id="admGroups" style="display:flex;flex-direction:column;gap:8px"></div></div>
       <div><h4>결과 저장 · 정리</h4>
         <p class="help">토의 결과·투표·의견·단어를 엑셀에서 열 수 있는 CSV 파일로 내려받습니다.</p>
         <div class="row2"><button class="btn teal" id="exportBtn">결과 CSV 다운로드</button><button class="sm" id="clearPeople">입장 기록 초기화</button></div></div>`;
+    // 이전 명단: 저장할 때마다 이 컴퓨터(발표자 브라우저)에 최근 10개 보관 — 서버가 잠들어도 남음
+    const HKEY = P + 'rosterHistory';
+    const getHist = () => { try { return JSON.parse(store.get(HKEY) || '[]'); } catch (_) { return []; } };
+    const pushHist = (text, count) => {
+      const h = getHist().filter((x) => x.text !== text);
+      h.unshift({ ts: Date.now(), text, count });
+      store.set(HKEY, JSON.stringify(h.slice(0, 10)));
+    };
+    let defaultRoster = null;
+    const fillLoad = () => {
+      const sel = $('#rosterLoad');
+      const fmt = (ts) => { const d = new Date(ts); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+      sel.innerHTML = '<option value="">이전 명단 불러오기…</option>' +
+        (defaultRoster && defaultRoster.count ? `<option value="default">기본 명단 (Render 설정) · ${defaultRoster.count}명</option>` : '') +
+        getHist().map((x, i) => `<option value="h${i}">${fmt(x.ts)} 저장 · ${x.count}명</option>`).join('');
+    };
     try {
       const d = await api('admin', {});
       $('#rosterTa').value = d.roster;
       $('#rosterMsg').textContent = d.count ? `${d.count}명 등록됨` : '등록된 명단 없음 (분임을 직접 고르게 됨)';
+      defaultRoster = { text: d.defaultRoster || '', count: d.defaultCount || 0 };
     } catch (_) {}
+    fillLoad();
+    $('#rosterLoad').onchange = (e) => {
+      const v = e.target.value;
+      if (!v) return;
+      const pick = v === 'default' ? defaultRoster : getHist()[Number(v.slice(1))];
+      if (pick) {
+        $('#rosterTa').value = pick.text;
+        $('#rosterMsg').className = 'savest';
+        $('#rosterMsg').textContent = `${pick.count}명 불러옴 · [명단 저장]을 눌러야 적용됩니다`;
+      }
+      e.target.value = '';
+    };
     $('#rosterSave').onclick = async () => {
       const d = await api('roster', { text: $('#rosterTa').value });
       $('#rosterTa').value = d.text;
+      if (d.count) { pushHist(d.text, d.count); fillLoad(); }
       const sk = d.skipped || [];
       $('#rosterMsg').className = sk.length ? 'savest' : 'savest ok';
       $('#rosterMsg').textContent = `✓ ${d.count}명 저장됨` + (sk.length ? ` · 분임 번호 확인 필요(제외됨): ${sk.join(', ')}` : '');
