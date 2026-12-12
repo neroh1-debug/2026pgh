@@ -90,7 +90,6 @@
     { key: 'agenda' },
     { key: 'ice', interact: { type: 'words', max: 3, title: '올 한해 나의 교육활동을 한 마디로 표현한다면?' } },
     { key: 'sec', n: 1 },
-    { key: 'svOverall' },
     { key: 'svStudent' },
     { key: 'svParentTeacher' },
     { key: 'svShift' },

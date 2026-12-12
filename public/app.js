@@ -87,6 +87,7 @@
     $('#pg').textContent = `${n} / ${N}`;
     $('#audPg').textContent = `${n} / ${N}`;
     $('#tCtl').classList.toggle('hidden', !timerOf(n));
+    $$('.lw-pop.on').forEach((e) => e.classList.remove('on'));
     if (timerOf(n)) buildTimerCtl(timerOf(n));
     updateAnsBtn();
     renderReports();
@@ -1300,7 +1301,15 @@
 
   // 키보드 (리모컨 포함)
   let jump = '';
+  // 분임장 의견 작성 슬라이드: 공유 화면 미리보기 팝업
+  document.addEventListener('click', (e) => {
+    const open = e.target.closest('[data-lwprev]');
+    if (open) { const p = $('[data-lwpop]', open.closest('.slide')); if (p) p.classList.add('on'); return; }
+    const pop = e.target.closest('[data-lwpop]');
+    if (pop && (e.target === pop || e.target.closest('[data-lwclose]'))) pop.classList.remove('on');
+  });
   document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && $('.lw-pop.on')) { $$('.lw-pop.on').forEach((p) => p.classList.remove('on')); e.preventDefault(); return; }
     if (!isPresenter || e.target.closest('input, textarea') || ($('#modalRoot').innerHTML && e.key !== 'Escape')) return;
     const k = e.key;
     if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(k)) {

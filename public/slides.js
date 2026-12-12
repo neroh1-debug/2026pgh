@@ -180,9 +180,8 @@
         <div class="tm-end" data-tend="note">입력 시간 종료</div>
       </div>
       <div class="nt-steps a right" style="--d:.5s">
-        <div><b>1</b><span>휴대폰 <em>우리 분임</em> 탭 열기</span></div>
-        <div><b>2</b><span><em>① 나의 의견</em>에 ${C.FIELDS.map((f) => f.label).join(' · ')} 입력</span></div>
-        <div><b>3</b><span><em>저장</em> → 우리 분임 의견에 바로 공유</span></div>
+        <div><b>1</b><span><em>① 나의 의견</em>에 ${C.FIELDS.map((f) => f.label).join(' · ')} 입력</span></div>
+        <div><b>2</b><span><em>저장</em> → 우리 분임 의견에 바로 공유</span></div>
       </div>
       <div class="nt-groups a fade" style="--d:.9s"><div class="k">분임별 의견 저장 <b data-notecount>0</b>명</div>
         <div class="g">${C.GROUPS.map((g, i) => `<div class="ng" data-ng="${i + 1}" style="--c:${g.color}"><b>${i + 1}분임</b><span data-ngv>0/0</span><i><em data-ngbar></em></i></div>`).join('')}</div></div>`,
@@ -197,16 +196,17 @@
       return `${H(2)}${T('분임장 · 분임 의견 작성')}
       <div class="lw-steps">
         ${[
-          ['휴대폰 <em>우리 분임</em> 탭 → <em>③ 분임 최종 의견</em>'],
-          ['<em>분임장으로 최종 의견 작성</em> 누르기'],
+          ['<em>③ 분임 최종 의견</em>에서 <em>분임장으로 최종 의견 작성</em> 누르기'],
           [`${C.FIELDS.map((f) => f.label).join(' · ')}<br>항목별 3~5줄 정리 <small>(자동 저장)</small>`],
           ['<em>최종 의견 제출 · 전체 공유</em> 누르기'],
         ].map(([t], i) => `<div class="a right" style="--d:${0.3 + i * 0.12}s"><b>${i + 1}</b><span>${t}</span></div>`).join('')}
       </div>
-      <div class="lw-groups a fade" style="--d:.9s">
+      <div class="lw-groups a fade" style="--d:.9s"><div class="k">분임별 작성 현황</div>
         ${C.GROUPS.map((x, i) => `<div class="lg" data-lw="${i + 1}" style="--c:${x.color}"><b>${i + 1}분임</b><span data-lwst>작성 전</span></div>`).join('')}
       </div>
-      <div class="lw-prev a zoom" style="--d:.6s">
+      <button class="lw-btn a up" style="--d:1.1s" data-lwprev>🖥 공유 화면 미리보기</button>
+      <div class="lw-pop" data-lwpop><div class="lw-prev">
+        <button class="lw-x" data-lwclose aria-label="닫기">✕</button>
         <div class="lw-cap"><span>공유 화면 미리보기</span><small>예시</small></div>
         <div class="lw-mock" style="--c:${g.color}">
           <div class="mh"><span class="no">1분임</span><span class="tp">${esc(g.topic)}</span><span class="by">분임장 ○○○ · 제출 완료</span></div>
@@ -214,8 +214,8 @@
           <div class="mm"><span class="lk">♥ 공감 <b>12</b></span><span class="ck">💬 댓글 <b>2</b></span>
             <span class="cm">사례 공유회 꼭 필요합니다 <i>익명</i></span><span class="cm">좋은 제안입니다 <i>김○○</i></span></div>
         </div>
-        <div class="lw-note">제출 즉시 <b>03 토의결과 공유</b> 화면과 모든 휴대폰에 표시<br>휴대폰에서 공감 ♥ · 댓글(익명 가능)</div>
-      </div>`;
+        <div class="lw-note">제출 즉시 <b>03 토의결과 공유</b> 화면과 모든 휴대폰에 표시 · 휴대폰에서 공감 ♥ · 댓글(익명 가능)</div>
+      </div></div>`;
     },
 
     timer: () => `${H(2)}
