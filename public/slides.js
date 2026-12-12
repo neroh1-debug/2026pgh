@@ -187,6 +187,37 @@
       <div class="nt-groups a fade" style="--d:.9s"><div class="k">분임별 의견 저장 <b data-notecount>0</b>명</div>
         <div class="g">${C.GROUPS.map((g, i) => `<div class="ng" data-ng="${i + 1}" style="--c:${g.color}"><b>${i + 1}분임</b><span data-ngv>0/0</span><i><em data-ngbar></em></i></div>`).join('')}</div></div>`,
 
+    // 분임장 최종 의견 작성 + 공유 화면 미리보기(예시)
+    leaderWrite: () => {
+      const g = C.GROUPS[0];
+      const ex = {
+        review: '· 지역 기관 연계 프로그램 참여 증가\n· 교과 연계 체험활동 정착\n· 일부 프로그램 사전 안내 부족',
+        propose: '· 학기 초 연간 프로그램 안내 강화\n· 기관별 담당 교사 지정 운영\n· 우수 사례 공유회 개최',
+      };
+      return `${H(2)}${T('분임장 · 분임 의견 작성')}
+      <div class="lw-steps">
+        ${[
+          ['휴대폰 <em>우리 분임</em> 탭 → <em>③ 분임 최종 의견</em>'],
+          ['<em>분임장으로 최종 의견 작성</em> 누르기'],
+          [`${C.FIELDS.map((f) => f.label).join(' · ')}<br>항목별 3~5줄 정리 <small>(자동 저장)</small>`],
+          ['<em>최종 의견 제출 · 전체 공유</em> 누르기'],
+        ].map(([t], i) => `<div class="a right" style="--d:${0.3 + i * 0.12}s"><b>${i + 1}</b><span>${t}</span></div>`).join('')}
+      </div>
+      <div class="lw-groups a fade" style="--d:.9s">
+        ${C.GROUPS.map((x, i) => `<div class="lg" data-lw="${i + 1}" style="--c:${x.color}"><b>${i + 1}분임</b><span data-lwst>작성 전</span></div>`).join('')}
+      </div>
+      <div class="lw-prev a zoom" style="--d:.6s">
+        <div class="lw-cap"><span>공유 화면 미리보기</span><small>예시</small></div>
+        <div class="lw-mock" style="--c:${g.color}">
+          <div class="mh"><span class="no">1분임</span><span class="tp">${esc(g.topic)}</span><span class="by">분임장 ○○○ · 제출 완료</span></div>
+          <div class="mc">${C.FIELDS.map((f) => `<div class="mf"><div class="fh"><b>${f.label}</b><small>${f.sub}</small></div><div class="fb">${esc(ex[f.key] || '')}</div></div>`).join('')}</div>
+          <div class="mm"><span class="lk">♥ 공감 <b>12</b></span><span class="ck">💬 댓글 <b>2</b></span>
+            <span class="cm">사례 공유회 꼭 필요합니다 <i>익명</i></span><span class="cm">좋은 제안입니다 <i>김○○</i></span></div>
+        </div>
+        <div class="lw-note">제출 즉시 <b>03 토의결과 공유</b> 화면과 모든 휴대폰에 표시<br>휴대폰에서 공감 ♥ · 댓글(익명 가능)</div>
+      </div>`;
+    },
+
     timer: () => `${H(2)}
       <div class="tm-wrap a zoom" style="--d:.2s">
         <div class="tm-k">분임별 주제토의</div>

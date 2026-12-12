@@ -99,6 +99,7 @@
     { key: 'guide' },
     { key: 'noteTime', timer: 'note' },
     { key: 'timer', discuss: true },
+    { key: 'leaderWrite' },
     { key: 'sec', n: 3 },
     { key: 'shareAll' },
     ...CFG.GROUPS.map((g, i) => ({ key: 'report', g: i + 1, interact: { type: 'like', g: i + 1, title: `${i + 1}분임 · ${g.topic}` } })),

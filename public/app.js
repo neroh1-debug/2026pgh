@@ -41,7 +41,9 @@
   // 슬라이드별 타이머: 분임 토의(discuss) / 개인 의견 입력(note)
   const timerOf = (n) => { const s = SLIDES[n - 1]; return s ? (s.key === 'timer' ? 'discuss' : s.timer || null) : null; };
   const TIMER_OPTS = { discuss: { label: '토의 시간', mins: [10, 15, 20, 25, 30] }, note: { label: '의견 입력', mins: [3, 5, 7, 10] } };
-  const DISCUSS_KEYS = ['groups', 'guide', 'noteTime', 'timer'];
+  const DISCUSS_KEYS = ['groups', 'guide', 'noteTime', 'timer', 'leaderWrite'];
+  // 휴대폰을 '우리 분임' 탭으로 바로 보내는 슬라이드: 타이머 슬라이드 + 분임장 의견 작성
+  const toGroupTab = (n) => !!timerOf(n) || (SLIDES[n - 1] && SLIDES[n - 1].key === 'leaderWrite');
   const groupColor = (g) => (C.GROUPS[g - 1] || {}).color || '#224b99';
 
   // ---------- 무대 구성 ----------
@@ -91,7 +93,7 @@
     if (!isPresenter) {
       renderPanel();
       // 발표자가 화면을 넘기면: 토의 시간(13쪽)은 '우리 분임' 탭, 그 외에는 항상 '발표 화면' 탭
-      if (me) setTab(timerOf(n) ? 'group' : 'screen');
+      if (me) setTab(toGroupTab(n) ? 'group' : 'screen');
       updateTabDot();
     }
   }
@@ -317,6 +319,13 @@
     const gs = last.groups;
     $$('[data-joined]').forEach((e) => (e.textContent = last.joined));
     $$('[data-notecount]').forEach((e) => (e.textContent = gs.reduce((a, g) => a + (g.notes || 0), 0)));
+    // 분임장 의견 작성: 분임별 진행 상태
+    gs.forEach((gi) => $$(`[data-lw="${gi.g}"]`).forEach((card) => {
+      const rep = reports[gi.g];
+      const st = rep && rep.status === 'done' ? 'done' : rep && CFG_FIELDS_FILLED(rep) ? 'draft' : '';
+      card.className = 'lg ' + st;
+      $('[data-lwst]', card).textContent = st === 'done' ? '제출 완료' : st === 'draft' ? '작성 중' : gi.leader ? '분임장 지정' : '작성 전';
+    }));
     // 개인 의견 입력 시간: 분임별 저장 인원 / 분임 인원(명단 기준, 명단 없으면 입장 인원)
     gs.forEach((gi) => $$(`[data-ng="${gi.g}"]`).forEach((card) => {
       const total = gi.roster || gi.joined.length, done = gi.notes || 0;
@@ -593,7 +602,7 @@
       saveMe();
       gtabSig = '';
       // 처음 입장: 발표자가 띄운 화면으로 바로 / 이름을 바꾼 경우: 새로 매칭된 '우리 분임'으로 이동
-      tab = changed || timerOf(cur) ? 'group' : 'screen';
+      tab = changed || toGroupTab(cur) ? 'group' : 'screen';
       enterAudience();
       toast(`${changed ? '이름 변경 · ' : ''}${me.name} 선생님 · ${me.group}분임(${C.GROUPS[me.group - 1].topic}) 배정`);
     } else if (d.candidates) showJoin('pick', { name, candidates: d.candidates });
