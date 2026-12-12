@@ -184,7 +184,8 @@
         <div><b>2</b><span><em>① 나의 의견</em>에 ${C.FIELDS.map((f) => f.label).join(' · ')} 입력</span></div>
         <div><b>3</b><span><em>저장</em> → 우리 분임 의견에 바로 공유</span></div>
       </div>
-      <div class="nt-count a fade" style="--d:.9s">의견을 저장한 선생님 <b data-notecount>0</b>명</div>`,
+      <div class="nt-groups a fade" style="--d:.9s"><div class="k">분임별 의견 저장 <b data-notecount>0</b>명</div>
+        <div class="g">${C.GROUPS.map((g, i) => `<div class="ng" data-ng="${i + 1}" style="--c:${g.color}"><b>${i + 1}분임</b><span data-ngv>0/0</span><i><em data-ngbar></em></i></div>`).join('')}</div></div>`,
 
     timer: () => `${H(2)}
       <div class="tm-wrap a zoom" style="--d:.2s">

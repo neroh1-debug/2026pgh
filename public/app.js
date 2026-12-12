@@ -317,6 +317,13 @@
     const gs = last.groups;
     $$('[data-joined]').forEach((e) => (e.textContent = last.joined));
     $$('[data-notecount]').forEach((e) => (e.textContent = gs.reduce((a, g) => a + (g.notes || 0), 0)));
+    // 개인 의견 입력 시간: 분임별 저장 인원 / 분임 인원(명단 기준, 명단 없으면 입장 인원)
+    gs.forEach((gi) => $$(`[data-ng="${gi.g}"]`).forEach((card) => {
+      const total = gi.roster || gi.joined.length, done = gi.notes || 0;
+      $('[data-ngv]', card).textContent = `${done}/${total}명`;
+      $('[data-ngbar]', card).style.width = (total ? Math.min(100, (done / total) * 100) : 0) + '%';
+      card.classList.toggle('full', total > 0 && done >= total);
+    }));
     $$('[data-jgroups]').forEach((box) => {
       box.innerHTML = gs.map((g) => `<span class="${g.joined.length ? 'on' : ''}" style="--c:${groupColor(g.g)}">${g.g}분임 ${g.joined.length}</span>`).join('');
     });
