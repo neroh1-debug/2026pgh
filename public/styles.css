@@ -624,3 +624,8 @@ input, textarea { font-family: inherit; }
 .sv-shift .t b { font-size: 33px; font-weight: 800; color: #1d2b4a; }
 .sv-shift .t div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .sv-shift .t span { font-size: 20px; font-weight: 700; color: #3a4660; background: #fff; border: 2px solid #dfe6f2; border-radius: 12px; padding: 3px 12px; white-space: nowrap; }
+
+/* 캐릭터 장식 (1·4·25쪽) */
+.slide .deco { position: absolute; width: auto; z-index: 4; pointer-events: none; filter: drop-shadow(0 6px 10px rgba(20, 40, 90, .12)); }
+.slide.play .deco.a { animation: aPop .7s cubic-bezier(.2, .75, .25, 1) var(--d, .8s) both, decoBob 3.2s ease-in-out calc(var(--d, .8s) + .7s) infinite alternate; }
+@keyframes decoBob { from { transform: translateY(0); } to { transform: translateY(-7px); } }

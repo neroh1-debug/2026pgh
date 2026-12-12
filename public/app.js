@@ -104,6 +104,7 @@
       { x: 0, y: 0, w: 210, h: 78 },          // 왼쪽 위 '질문 확인' 버튼
       { x: W - 170, y: Hh - 190, w: 170, h: 190 }, // 오른쪽 아래 QR 카드
     ];
+    $$('.deco', el).forEach((d) => blocked.push({ x: d.offsetLeft - 8, y: d.offsetTop - 8, w: d.offsetWidth + 16, h: d.offsetHeight + 16 }));
     const over = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) + GAP) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) + GAP);
     const items = $$('.vbub', wrap).map((b) => ({ b, w: b.offsetWidth, h: b.offsetHeight }));
     // 감사 응답을 먼저(위쪽 레이어) 자리 잡게 하고, 나머지는 큰 것부터

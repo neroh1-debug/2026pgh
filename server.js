@@ -22,7 +22,7 @@ const NG = CFG.GROUPS.length;
 // 화면 파일 버전: 내용이 바뀌면 값이 달라짐 → 열려 있던 화면이 새 버전으로 자동 새로고침
 const BUILD = (() => {
   const h = crypto.createHash('sha1');
-  for (const f of ['index.html', 'app.js', 'slides.js', 'config.js', 'styles.css']) {
+  for (const f of ['index.html', 'app.js', 'slides.js', 'config.js', 'styles.css', 'deco.js']) {
     try { h.update(fs.readFileSync(path.join(PUBLIC_DIR, f))); } catch (_) { /* 없음 */ }
   }
   return h.digest('hex').slice(0, 10);
