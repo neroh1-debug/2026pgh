@@ -97,6 +97,7 @@
     { key: 'sec', n: 2 },
     { key: 'groups' },
     { key: 'guide' },
+    { key: 'noteTime', timer: 'note' },
     { key: 'timer', discuss: true },
     { key: 'sec', n: 3 },
     { key: 'shareAll' },

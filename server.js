@@ -48,9 +48,15 @@ let state = {
   reports: {},     // { [group]: { review, propose, status, by, ts } }  분임장 최종 의견
   notes: {},       // { [group]: { [name]: { review, propose, ts } } }  분임원 개인 의견
   comments: {},    // { [group]: [{ id, t, name, ts, hidden }] }
-  timer: { dur: 30 * 60000, end: null, left: 30 * 60000 },
+  timers: {},      // { discuss: {dur,end,left}, note: {...} }
 };
 try { state = Object.assign(state, JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'))); } catch (_) { /* 처음 실행 */ }
+// 타이머 기본 시간(분): 분임 토의 30분, 개인 의견 입력 5분
+const TIMER_DEFAULT = { discuss: 30, note: 5 };
+state.timers = state.timers || {};
+if (state.timer && !state.timers.discuss) state.timers.discuss = state.timer; // 예전 저장 형식 이어받기
+delete state.timer;
+for (const [k, m] of Object.entries(TIMER_DEFAULT)) if (!state.timers[k]) state.timers[k] = { dur: m * 60000, end: null, left: m * 60000 };
 
 let saveTimer = null;
 function save() {
@@ -203,7 +209,8 @@ function publicState() {
     slide: state.slide,
     results,
     groups: groupsInfo(),
-    timer: Object.assign({ now: Date.now() }, state.timer),
+    timer: Object.assign({ now: Date.now() }, state.timers.discuss),
+    timers: state.timers,
     openQuestions: state.questions.filter((q) => !q.done).length,
     spotlight: spot,
     clients: [...clients.values()].filter((c) => !c.presenter).length,
@@ -578,9 +585,11 @@ const server = http.createServer(async (req, res) => {
     } else if (action === 'spotlight') {
       state.spotlight = body.id || null;
     } else if (action === 'timer') {
-      const t = state.timer, now = Date.now();
+      // 타이머는 슬라이드별로 따로: discuss(분임 토의) / note(개인 의견 입력)
+      const tid = TIMER_DEFAULT[body.id] ? body.id : 'discuss';
+      const t = state.timers[tid], now = Date.now();
       const left = () => (t.end ? Math.max(0, t.end - now) : t.left);
-      if (body.op === 'set') { t.dur = Math.max(1, Math.min(120, Number(body.min) || 30)) * 60000; t.end = null; t.left = t.dur; }
+      if (body.op === 'set') { t.dur = Math.max(1, Math.min(120, Number(body.min) || TIMER_DEFAULT[tid])) * 60000; t.end = null; t.left = t.dur; }
       else if (body.op === 'start') { if (!t.end && t.left > 0) { t.end = now + t.left; t.left = null; } }
       else if (body.op === 'pause') { if (t.end) { t.left = left(); t.end = null; } }
       else if (body.op === 'add') { const d = (Number(body.min) || 1) * 60000; if (t.end) t.end = Math.max(now, t.end + d); else t.left = Math.max(0, t.left + d); }

@@ -629,3 +629,18 @@ input, textarea { font-family: inherit; }
 .slide .deco { position: absolute; width: auto; z-index: 4; pointer-events: none; filter: drop-shadow(0 6px 10px rgba(20, 40, 90, .12)); }
 .slide.play .deco.a { animation: aPop .7s cubic-bezier(.2, .75, .25, 1) var(--d, .8s) both, decoBob 3.2s ease-in-out calc(var(--d, .8s) + .7s) infinite alternate; }
 @keyframes decoBob { from { transform: translateY(0); } to { transform: translateY(-7px); } }
+
+/* ---------- 개인 의견 입력 시간 ---------- */
+.nt-wrap { position: absolute; left: 70px; top: 270px; width: 620px; }
+.nt-wrap .tm { font-size: 180px; margin: 0 0 22px; }
+.nt-wrap .tm-bar { width: 560px; }
+.nt-steps { position: absolute; left: 740px; top: 282px; width: 560px; display: flex; flex-direction: column; gap: 16px; }
+.nt-steps > div { display: flex; align-items: center; gap: 16px; padding: 16px 22px; border-radius: 20px; background: #f4f7fc; font-size: 25px; font-weight: 600; color: #2a3550; line-height: 1.4; word-break: keep-all; }
+.nt-steps b { flex: none; width: 46px; height: 46px; border-radius: 50%; background: var(--teal); color: #fff; font-size: 24px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.nt-steps em { font-style: normal; font-weight: 800; color: var(--navy); }
+.nt-count { position: absolute; left: 744px; top: 620px; font-size: 26px; font-weight: 700; color: #4a5468; }
+.nt-count b { font-size: 40px; color: var(--teal); margin: 0 4px; font-variant-numeric: tabular-nums; }
+.slide .deco.flat { filter: none; }
+
+/* 아래가 잘린 캐릭터(화면 아래에서 빼꼼)는 위아래로 움직이지 않음 */
+.slide.play .deco.a.still { animation: aPop .7s cubic-bezier(.2, .75, .25, 1) var(--d, .8s) both; transform-origin: bottom center; }

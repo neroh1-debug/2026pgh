@@ -172,12 +172,26 @@
         <div class="ru a left" style="--d:1.9s"><b>작성 요령</b><span>분임장 최종 의견은 <em>항목별 3~5줄</em>, 짧은 문장으로 요약</span></div>
       </div>`,
 
+    // 개인 의견 입력 시간 (5분 타이머)
+    noteTime: () => `${H(2)}${T('개인 의견 입력 시간')}
+      <div class="nt-wrap a zoom" style="--d:.2s">
+        <div class="tm" data-timer="note">05:00</div>
+        <div class="tm-bar"><div class="tm-fill" data-tfill="note"></div></div>
+        <div class="tm-end" data-tend="note">입력 시간 종료</div>
+      </div>
+      <div class="nt-steps a right" style="--d:.5s">
+        <div><b>1</b><span>휴대폰 <em>우리 분임</em> 탭 열기</span></div>
+        <div><b>2</b><span><em>① 나의 의견</em>에 ${C.FIELDS.map((f) => f.label).join(' · ')} 입력</span></div>
+        <div><b>3</b><span><em>저장</em> → 우리 분임 의견에 바로 공유</span></div>
+      </div>
+      <div class="nt-count a fade" style="--d:.9s">의견을 저장한 선생님 <b data-notecount>0</b>명</div>`,
+
     timer: () => `${H(2)}
       <div class="tm-wrap a zoom" style="--d:.2s">
         <div class="tm-k">분임별 주제토의</div>
-        <div class="tm" data-timer>30:00</div>
-        <div class="tm-bar"><div class="tm-fill" data-tfill></div></div>
-        <div class="tm-end" data-tend>토의 시간 종료</div>
+        <div class="tm" data-timer="discuss">30:00</div>
+        <div class="tm-bar"><div class="tm-fill" data-tfill="discuss"></div></div>
+        <div class="tm-end" data-tend="discuss">토의 시간 종료</div>
       </div>
       <div class="tstat">
         ${C.GROUPS.map((g, i) => `<div class="ts a up" style="--d:${0.5 + i * 0.06}s;--c:${g.color}" data-ts="${i + 1}">

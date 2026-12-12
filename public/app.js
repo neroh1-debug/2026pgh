@@ -38,6 +38,10 @@
   const saveMe = () => (me ? store.set(P + 'me', JSON.stringify(me)) : store.del(P + 'me'));
   const slideNo = (pred) => SLIDES.findIndex(pred) + 1;
   const TIMER_SLIDE = slideNo((s) => s.key === 'timer');
+  // 슬라이드별 타이머: 분임 토의(discuss) / 개인 의견 입력(note)
+  const timerOf = (n) => { const s = SLIDES[n - 1]; return s ? (s.key === 'timer' ? 'discuss' : s.timer || null) : null; };
+  const TIMER_OPTS = { discuss: { label: '토의 시간', mins: [10, 15, 20, 25, 30] }, note: { label: '의견 입력', mins: [3, 5, 7, 10] } };
+  const DISCUSS_KEYS = ['groups', 'guide', 'noteTime', 'timer'];
   const groupColor = (g) => (C.GROUPS[g - 1] || {}).color || '#224b99';
 
   // ---------- 무대 구성 ----------
@@ -80,13 +84,14 @@
     if (animate) replay(); else el.classList.add('play');
     $('#pg').textContent = `${n} / ${N}`;
     $('#audPg').textContent = `${n} / ${N}`;
-    $('#tCtl').classList.toggle('hidden', n !== TIMER_SLIDE);
+    $('#tCtl').classList.toggle('hidden', !timerOf(n));
+    if (timerOf(n)) buildTimerCtl(timerOf(n));
     updateAnsBtn();
     renderReports();
     if (!isPresenter) {
       renderPanel();
       // 발표자가 화면을 넘기면: 토의 시간(13쪽)은 '우리 분임' 탭, 그 외에는 항상 '발표 화면' 탭
-      if (me) setTab(n === TIMER_SLIDE ? 'group' : 'screen');
+      if (me) setTab(timerOf(n) ? 'group' : 'screen');
       updateTabDot();
     }
   }
@@ -311,6 +316,7 @@
     if (!last) return;
     const gs = last.groups;
     $$('[data-joined]').forEach((e) => (e.textContent = last.joined));
+    $$('[data-notecount]').forEach((e) => (e.textContent = gs.reduce((a, g) => a + (g.notes || 0), 0)));
     $$('[data-jgroups]').forEach((box) => {
       box.innerHTML = gs.map((g) => `<span class="${g.joined.length ? 'on' : ''}" style="--c:${groupColor(g.g)}">${g.g}분임 ${g.joined.length}</span>`).join('');
     });
@@ -364,33 +370,50 @@
 
   // ---------- 타이머 ----------
   const fmt = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
-  function timerLeft() {
-    const t = last && last.timer;
-    if (!t) return null;
-    return t.end ? t.end - (Date.now() + offset) : t.left;
-  }
+  const tLeft = (t) => (t.end ? t.end - (Date.now() + offset) : t.left);
+  const tActive = (t) => { const l = tLeft(t); return !!t.end || (l < t.dur && l > 0) || l <= 0; };
   function tick() {
-    const t = last && last.timer;
-    if (!t) return;
-    const left = timerLeft();
-    const running = !!t.end;
-    const over = left <= 0;
-    const tm = $('[data-timer]');
-    if (tm) {
-      tm.textContent = fmt(left);
-      tm.classList.toggle('warn', !over && left < 60000);
-      tm.classList.toggle('over', over);
-      $('[data-tfill]').style.width = Math.max(0, Math.min(1, left / t.dur)) * 100 + '%';
-      $('[data-tend]').classList.toggle('on', over);
+    const ts = last && last.timers;
+    if (!ts) return;
+    for (const [id, t] of Object.entries(ts)) {
+      const left = tLeft(t), over = left <= 0;
+      $$(`[data-timer="${id}"]`).forEach((tm) => { tm.textContent = fmt(left); tm.classList.toggle('warn', !over && left < 60000); tm.classList.toggle('over', over); });
+      $$(`[data-tfill="${id}"]`).forEach((f) => (f.style.width = Math.max(0, Math.min(1, left / t.dur)) * 100 + '%'));
+      $$(`[data-tend="${id}"]`).forEach((e) => e.classList.toggle('on', over));
     }
+    // 휴대폰 위쪽 시간 표시: 지금 슬라이드의 타이머, 없으면 진행 중인 타이머
     const chip = $('#tChip');
-    const active = running || (left < t.dur && left > 0) || over;
-    chip.classList.toggle('hidden', !active || isPresenter);
-    chip.classList.toggle('over', over);
-    chip.textContent = over ? '⏱ 시간 종료' : `⏱ ${fmt(left)}${running ? '' : ' 멈춤'}`;
-    const tg = $('#tToggle');
-    tg.textContent = running ? '⏸ 일시정지' : '▶ 시작';
-    $$('#tCtl [data-min]').forEach((b) => b.classList.toggle('on', Number(b.dataset.min) * 60000 === t.dur));
+    const cidT = timerOf(cur) || ['note', 'discuss'].find((k) => ts[k] && ts[k].end) || null;
+    const ct = cidT && ts[cidT];
+    const show = ct && tActive(ct) && !isPresenter;
+    chip.classList.toggle('hidden', !show);
+    if (ct) {
+      const left = tLeft(ct), over = left <= 0;
+      chip.classList.toggle('over', over);
+      chip.textContent = over ? '⏱ 시간 종료' : `⏱ ${fmt(left)}${ct.end ? '' : ' 멈춤'}`;
+    }
+    // 발표자 조작판
+    const id = timerOf(cur), t = id && ts[id];
+    if (t) {
+      $('#tToggle').textContent = t.end ? '⏸ 일시정지' : '▶ 시작';
+      $$('#tCtl [data-min]').forEach((b) => b.classList.toggle('on', Number(b.dataset.min) * 60000 === t.dur));
+    }
+  }
+  // 조작판의 분 버튼을 지금 슬라이드의 타이머에 맞게 다시 만듦
+  function buildTimerCtl(id) {
+    const o = TIMER_OPTS[id] || TIMER_OPTS.discuss;
+    const box = $('#tCtl');
+    if (box.dataset.tid === id) return;
+    box.dataset.tid = id;
+    $('.k', box).textContent = o.label;
+    $$('[data-min]', box).forEach((b) => b.remove());
+    const sep = $('.sep', box);
+    o.mins.forEach((m) => {
+      const b = document.createElement('button');
+      b.dataset.min = m; b.textContent = m + '분';
+      b.onclick = () => api('timer', { id, op: 'set', min: m });
+      box.insertBefore(b, sep);
+    });
   }
   setInterval(tick, 250);
 
@@ -563,7 +586,7 @@
       saveMe();
       gtabSig = '';
       // 처음 입장: 발표자가 띄운 화면으로 바로 / 이름을 바꾼 경우: 새로 매칭된 '우리 분임'으로 이동
-      tab = changed || cur === TIMER_SLIDE ? 'group' : 'screen';
+      tab = changed || timerOf(cur) ? 'group' : 'screen';
       enterAudience();
       toast(`${changed ? '이름 변경 · ' : ''}${me.name} 선생님 · ${me.group}분임(${C.GROUPS[me.group - 1].topic}) 배정`);
     } else if (d.candidates) showJoin('pick', { name, candidates: d.candidates });
@@ -597,7 +620,7 @@
   }
   function updateTabDot() {
     const k = SLIDES[cur - 1] && SLIDES[cur - 1].key;
-    $('#tabDot').classList.toggle('hidden', !(tab === 'screen' && ['groups', 'guide', 'timer'].includes(k)));
+    $('#tabDot').classList.toggle('hidden', !(tab === 'screen' && DISCUSS_KEYS.includes(k)));
   }
   $$('#tabs button').forEach((b) => (b.onclick = () => setTab(b.dataset.tab)));
 
@@ -611,7 +634,7 @@
     panel.style.animation = 'none'; void panel.offsetWidth; panel.style.animation = '';
     const n = String(cur);
     if (!cfg) {
-      if (['groups', 'guide', 'timer'].includes(sl.key) && me) {
+      if (DISCUSS_KEYS.includes(sl.key) && me) {
         panel.innerHTML = `<h4>분임별 주제토의</h4><p class="sub">${me.group}분임 · ${esc(C.GROUPS[me.group - 1].topic)}</p>
           <button class="btn full teal">우리 분임 탭 열기 (의견 입력) →</button>`;
         $('.btn', panel).onclick = () => setTab('group');
@@ -1239,11 +1262,10 @@
     go(slideNo((s) => s.key === 'report' && s.g === g));
   }));
   // 타이머 조작
-  function timerToggle() { api('timer', { op: last && last.timer.end ? 'pause' : 'start' }); }
-  $$('#tCtl [data-min]').forEach((b) => (b.onclick = () => api('timer', { op: 'set', min: Number(b.dataset.min) })));
+  function timerToggle() { const id = timerOf(cur); if (!id) return; const t = last && last.timers && last.timers[id]; api('timer', { id, op: t && t.end ? 'pause' : 'start' }); }
   $('#tCtl [data-op="toggle"]').onclick = timerToggle;
-  $('#tCtl [data-op="add"]').onclick = () => api('timer', { op: 'add', min: 1 });
-  $('#tCtl [data-op="reset"]').onclick = () => api('timer', { op: 'reset' });
+  $('#tCtl [data-op="add"]').onclick = () => api('timer', { id: timerOf(cur), op: 'add', min: 1 });
+  $('#tCtl [data-op="reset"]').onclick = () => api('timer', { id: timerOf(cur), op: 'reset' });
 
   // 정답 확인
   const isQuiz = (n) => !!(SLIDES[n - 1] && SLIDES[n - 1].interact && SLIDES[n - 1].interact.quiz);
@@ -1277,7 +1299,7 @@
     else if (k === 'm' || k === 'M') $('#qBtn').click();
     else if (k === 'g' || k === 'G') openAdmin();
     else if (k === 'a' || k === 'A') toggleAnswer();
-    else if ((k === 't' || k === 'T') && cur === TIMER_SLIDE) timerToggle();
+    else if ((k === 't' || k === 'T') && timerOf(cur)) timerToggle();
     else if (k === 'Escape') { $('#modalRoot').innerHTML = ''; $$('.drawer').forEach((d) => d.classList.remove('open')); }
     else if (/^\d$/.test(k)) { jump = (jump + k).slice(-2); setTimeout(() => { jump = ''; }, 1500); }
   });
