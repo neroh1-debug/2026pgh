@@ -707,3 +707,17 @@ input, textarea { font-family: inherit; }
 .lw-mock .cm i { font-style: normal; color: #8a94a8; font-size: 15px; margin-left: 4px; }
 .lw-note { margin-top: 16px; font-size: 21px; font-weight: 600; color: #4a5468; line-height: 1.5; word-break: keep-all; }
 .lw-note b { color: var(--navy); }
+
+/* 흰 바탕 선화 캐릭터: 흰색이 슬라이드에 녹아들게 */
+.slide .deco.paper { mix-blend-mode: multiply; }
+/* 분임 토의 장면 카드 + 입 뻐끔뻐끔 */
+.slide .talk { position: absolute; z-index: 4; border-radius: 20px; overflow: hidden; box-shadow: 0 12px 28px rgba(20, 40, 90, .16); pointer-events: none; }
+.slide .talk > img { display: block; width: 100%; }
+.slide .talk .m { position: absolute; opacity: 0; }
+.slide.play .talk .m1 { animation: talkM 1.9s steps(1, end) 1.4s infinite; }
+.slide.play .talk .m2 { animation: talkM 2.6s steps(1, end) 2.1s infinite; }
+.slide.play .talk .m3 { animation: talkM 2.2s steps(1, end) 1.7s infinite; }
+@keyframes talkM {
+  0% { opacity: 1; } 12% { opacity: 0; } 22% { opacity: 1; } 32% { opacity: 0; }
+  40% { opacity: 1; } 48% { opacity: 0; } 100% { opacity: 0; }
+}
