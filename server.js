@@ -384,6 +384,109 @@ function exportCsv() {
   return '﻿' + rows.join('\r\n');
 }
 
+// ---------- 협의회 결과 문서 (화면 보기·인쇄/PDF, Word 내려받기) ----------
+const hx = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const hxBr = (v) => hx(v).replace(/\r?\n/g, '<br>');
+const kst = (d, opt) => d.toLocaleString('ko-KR', Object.assign({ timeZone: 'Asia/Seoul' }, opt));
+function reportHtml(mode) {
+  const E = CFG.EVENT, now = new Date();
+  const ginfo = groupsInfo();
+  const attendees = ginfo.reduce((a, g) => a + g.joined.length, 0);
+  const rosterN = state.roster.length;
+  const reportSlide = {};
+  PLAN.forEach((p, i) => { if (p.key === 'report') reportSlide[p.g] = i + 1; });
+  const slideOf = (key) => PLAN.findIndex((p) => p.key === key) + 1;
+  const iceN = slideOf('ice'), opN = slideOf('opinion');
+  const ice = iceN && INTERACTIONS[iceN] ? aggregate(iceN) : null;
+  const op = opN && INTERACTIONS[opN] ? aggregate(opN) : null;
+
+  const groupBlocks = CFG.GROUPS.map((G, i) => {
+    const g = i + 1, rep = state.reports[g] || {}, gi = ginfo[i];
+    const likes = Object.keys(state.responses[reportSlide[g]] || {}).length;
+    const cms = (state.comments[g] || []).filter((c) => !c.hidden);
+    const st = rep.status === 'done' ? '제출 완료' : rep.status ? '작성 중(미제출)' : '미작성';
+    const lead = rep.by || state.leaders[g] || '';
+    return `<div class="grp"><h3>${g}분임 · ${hx(G.topic)}</h3>
+<table class="kv"><tr><th>분임장</th><td>${hx(lead) || '-'}</td><th>참여</th><td>${gi.joined.length}명${gi.roster ? ` / 명단 ${gi.roster}명` : ''}</td></tr>
+<tr><th>참여자</th><td colspan="3">${hx(gi.joined.join(', ')) || '-'}</td></tr></table>
+<table class="res"><tr>${CFG.FIELDS.map((f) => `<th>${hx(f.label)}<br><small>${hx(f.sub)}</small></th>`).join('')}</tr>
+<tr>${CFG.FIELDS.map((f) => `<td>${(rep[f.key] || '').trim() ? hxBr(rep[f.key].trim()) : '<span class="muted">(작성 내용 없음)</span>'}</td>`).join('')}</tr></table>
+<p class="meta">최종 의견 상태: ${st} · 공감 ${likes}명 · 댓글 ${cms.length}개</p>
+${cms.length ? `<ul class="cm">${cms.map((c) => `<li>${hx(c.t)} <span class="muted">— ${hx(c.name || '익명')}</span></li>`).join('')}</ul>` : ''}</div>`;
+  }).join('\n');
+
+  const notesRows = [];
+  for (let g = 1; g <= NG; g++) for (const [nm, n] of Object.entries(state.notes[g] || {})) {
+    if (!CFG.FIELDS.some((f) => (n[f.key] || '').trim())) continue;
+    notesRows.push(`<tr><td class="c">${g}분임</td><td class="c">${hx(nm)}</td>${CFG.FIELDS.map((f) => `<td>${hxBr((n[f.key] || '').trim())}</td>`).join('')}</tr>`);
+  }
+  const qs = state.questions.filter((q) => !q.hidden);
+
+  const body = `
+<p class="kicker">${hx(E.school)}</p>
+<h1>${hx(E.year)} ${hx(E.title)} 협의회 결과</h1>
+<p class="sub">${hx(E.theme1)} ${hx(E.theme2)}</p>
+<h2>1. 개요</h2>
+<table class="kv">
+<tr><th>일시</th><td>${kst(now, { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' })}</td><th>장소</th><td>&nbsp;</td></tr>
+<tr><th>참석</th><td>${attendees}명${rosterN ? ` (명단 ${rosterN}명)` : ''}</td><th>분임</th><td>${CFG.GROUPS.length}개 분임</td></tr>
+<tr><th>진행 순서</th><td colspan="3">${CFG.SECTIONS.map((s, i) => `${i + 1}. ${hx(s)}`).join('&nbsp;&nbsp; ')}</td></tr>
+</table>
+<h2>2. 분임별 협의 결과</h2>
+${groupBlocks}
+<h2>3. 전체 의견 수렴</h2>
+${ice ? `<h3>${hx(INTERACTIONS[iceN].title)} <span class="muted">(${ice.total}명 응답)</span></h3>
+<p>${ice.words.length ? ice.words.slice(0, 40).map((w) => `${hx(w.text)}${w.count > 1 ? `(${w.count})` : ''}`).join(', ') : '<span class="muted">응답 없음</span>'}</p>` : ''}
+${op ? `<h3>${hx(INTERACTIONS[opN].title)} <span class="muted">(${op.total}명 · ${op.list.length}건, 익명)</span></h3>
+${op.list.length ? `<ol>${op.list.slice().reverse().map((o) => `<li>${hx(o.t)}</li>`).join('')}</ol>` : '<p class="muted">응답 없음</p>'}` : ''}
+${qs.length ? `<h3>질문</h3><ol>${qs.map((q) => `<li>${hx(q.text)} <span class="muted">— ${hx(q.name || '익명')}</span></li>`).join('')}</ol>` : ''}
+<p class="foot">작성: ${kst(now, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })} 기준 자동 생성</p>
+<h2 class="newpage">붙임. 분임원 개인 의견</h2>
+${notesRows.length ? `<table class="res notes"><tr><th style="width:9%">분임</th><th style="width:11%">이름</th>${CFG.FIELDS.map((f) => `<th>${hx(f.label)}</th>`).join('')}</tr>${notesRows.join('')}</table>` : '<p class="muted">입력된 개인 의견이 없습니다.</p>'}`;
+
+  const css = `
+body{font-family:'맑은 고딕','Malgun Gothic','Pretendard',sans-serif;font-size:10.5pt;color:#111;line-height:1.55}
+h1{font-size:19pt;text-align:center;margin:4pt 0 2pt}
+.kicker{text-align:center;color:#555;margin:0}.sub{text-align:center;color:#224b99;font-weight:bold;margin:0 0 14pt}
+h2{font-size:13pt;color:#1d3a7a;border-bottom:1.5pt solid #1d3a7a;padding-bottom:2pt;margin:18pt 0 8pt}
+h3{font-size:11.5pt;margin:14pt 0 5pt;color:#111}
+table{border-collapse:collapse;width:100%;margin:0 0 5pt}
+th,td{border:0.75pt solid #9aa3b5;padding:4pt 6pt;vertical-align:top;text-align:left}
+th{background:#eef2f8;font-weight:bold;white-space:nowrap}
+table.kv th{width:12%}
+table.res th{text-align:center;width:50%}
+table.res th small{font-weight:normal;color:#666}
+table.notes td{font-size:9.5pt}
+td.c{text-align:center;white-space:nowrap}
+.meta{color:#444;font-size:9.5pt;margin:2pt 0}
+ul.cm{margin:2pt 0 6pt 14pt;padding:0;font-size:9.5pt}
+.muted{color:#888}
+.foot{margin-top:20pt;text-align:right;color:#888;font-size:9pt}
+.grp{page-break-inside:avoid;break-inside:avoid}
+h2,h3{page-break-after:avoid;break-after:avoid}
+h2.newpage{page-break-before:always;break-before:page}`;
+
+  if (mode === 'word') {
+    return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>협의회 결과</title>
+<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]-->
+<style>@page Section1{size:595.3pt 841.9pt;margin:56pt 50pt 56pt 50pt}div.Section1{page:Section1}${css}</style></head>
+<body><div class="Section1">${body}</div></body></html>`;
+  }
+  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${hx(E.year)} ${hx(E.title)} 협의회 결과</title>
+<style>${css}
+@page{size:A4;margin:18mm 16mm}
+@media screen{body{background:#eef1f6;margin:0}.paper{max-width:800px;margin:70px auto 40px;background:#fff;padding:48px 56px;box-shadow:0 6px 24px rgba(0,0,0,.08);border-radius:6px}}
+.bar{position:fixed;top:0;left:0;right:0;display:flex;gap:8px;justify-content:center;padding:12px;background:#1d3a7a;z-index:9}
+.bar button{font:inherit;font-size:14px;font-weight:bold;border:0;border-radius:8px;padding:9px 16px;cursor:pointer;background:#fff;color:#1d3a7a}
+.bar span{color:#cfd8ee;font-size:13px;align-self:center}
+@media print{.bar{display:none}.paper{margin:0;padding:0}h3,table,tr{page-break-inside:avoid}}
+</style></head><body>
+<div class="bar"><button onclick="print()">🖨 인쇄 · PDF로 저장</button><button onclick="location.href=location.href.replace('/api/report','/api/report.doc')">📄 Word(.doc) 내려받기</button><button onclick="location.reload()">↻ 최신 내용으로</button><span>PDF: 인쇄 창에서 대상 ‘PDF로 저장’ 선택</span></div>
+<div class="paper">${body}</div></body></html>`;
+}
+
 // ---------- 라우팅 ----------
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
@@ -414,6 +517,19 @@ const server = http.createServer(async (req, res) => {
       'Content-Disposition': `attachment; filename="result.csv"; filename*=UTF-8''${encodeURIComponent(fname)}`,
     });
     return res.end(exportCsv());
+  }
+  if (req.method === 'GET' && (p === '/api/report' || p === '/api/report.doc')) {
+    if (!tokens.has(url.searchParams.get('token'))) return json(res, 401, { error: '발표자 인증이 필요합니다.' });
+    if (p === '/api/report') {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(reportHtml('view'));
+    }
+    const fname = `${CFG.EVENT.year}_자체평가회_협의회결과_${kst(new Date(), { year: 'numeric', month: '2-digit', day: '2-digit' }).replace(/\D+/g, '')}.doc`;
+    res.writeHead(200, {
+      'Content-Type': 'application/msword; charset=utf-8', 'Cache-Control': 'no-store',
+      'Content-Disposition': `attachment; filename="result.doc"; filename*=UTF-8''${encodeURIComponent(fname)}`,
+    });
+    return res.end('﻿' + reportHtml('word'));
   }
 
   if (req.method === 'GET' && p === '/qr.svg') {
