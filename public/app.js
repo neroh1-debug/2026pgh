@@ -1165,8 +1165,8 @@
       <div><h4>결과 저장 · 정리</h4>
         <p class="help">협의회 결과 문서: 분임별 최종 의견·공감·댓글, 전체 의견, 분임원 개인 의견을 한 문서로 정리합니다. 새 창에서 인쇄·PDF 저장 또는 Word로 내려받기.</p>
         <div class="row2" style="margin-bottom:8px"><button class="btn teal" id="reportBtn">협의회 결과 문서 보기</button><button class="btn" id="reportDocBtn">Word 내려받기</button></div>
-        <p class="help">원자료(엑셀용 CSV)</p>
-        <div class="row2"><button class="btn" id="exportBtn">결과 CSV 다운로드</button><button class="sm" id="clearPeople">입장 기록 초기화</button></div></div>`;
+        <p class="help">원자료: 입력된 내용을 고치거나 합치지 않고 그대로, 종류별 시트(최종 의견·개인 의견·댓글·슬라이드 응답·입장 기록)에 한 줄씩 정리한 엑셀 파일</p>
+        <div class="row2"><button class="btn" id="exportBtn">원자료 Excel 다운로드</button><button class="sm" id="clearPeople">입장 기록 초기화</button></div></div>`;
     // 이전 명단: 저장할 때마다 이 컴퓨터(발표자 브라우저)에 최근 10개 보관 — 서버가 잠들어도 남음
     const HKEY = P + 'rosterHistory';
     const getHist = () => { try { return JSON.parse(store.get(HKEY) || '[]'); } catch (_) { return []; } };
@@ -1210,7 +1210,7 @@
       $('#rosterMsg').textContent = `✓ ${d.count}명 저장됨` + (sk.length ? ` · 분임 번호 확인 필요(제외됨): ${sk.join(', ')}` : '');
       toast(sk.length ? `${d.count}명 저장, ${sk.length}명은 분임 번호(1~${NG})를 확인해 주십시오.` : `명단 ${d.count}명이 저장되었습니다.`);
     };
-    $('#exportBtn').onclick = () => { location.href = '/api/export?token=' + encodeURIComponent(token); };
+    $('#exportBtn').onclick = () => { location.href = '/api/raw.xlsx?token=' + encodeURIComponent(token); };
     $('#reportBtn').onclick = () => window.open('/api/report?token=' + encodeURIComponent(token), '_blank');
     $('#reportDocBtn').onclick = () => { location.href = '/api/report.doc?token=' + encodeURIComponent(token); };
     $('#clearPeople').onclick = () => { if (confirm('입장 기록을 모두 지우시겠습니까? (토의 기록과 응답은 유지됩니다)')) api('clearPeople', {}); };

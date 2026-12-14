@@ -487,6 +487,72 @@ h2.newpage{page-break-before:always;break-before:page}`;
 <div class="paper">${body}</div></body></html>`;
 }
 
+// ---------- 원자료 Excel: 입력된 내용을 고치거나 합치지 않고 한 줄에 하나씩 ----------
+function rawWorkbook() {
+  const XLSX = require('./xlsx');
+  const t = (ts) => (ts ? kst(new Date(ts), { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '');
+  const F = CFG.FIELDS;
+  const reportSlide = {};
+  PLAN.forEach((p, i) => { if (p.key === 'report') reportSlide[p.g] = i + 1; });
+  const sheets = [];
+
+  // 1. 분임 최종 의견 (분임장 작성)
+  const s1 = [['분임', '주제', '분임장', '상태', ...F.map((f) => f.label), '공감 수', '댓글 수', '마지막 저장']];
+  CFG.GROUPS.forEach((G, i) => {
+    const g = i + 1, rep = state.reports[g] || {};
+    s1.push([g, G.topic, rep.by || state.leaders[g] || '', rep.status === 'done' ? '제출 완료' : rep.status ? '작성 중' : '미작성',
+      ...F.map((f) => rep[f.key] || ''), Object.keys(state.responses[reportSlide[g]] || {}).length, (state.comments[g] || []).length, t(rep.ts)]);
+  });
+  sheets.push({ name: '분임 최종 의견', cols: [6, 22, 10, 10, 60, 60, 8, 8, 20], rows: s1 });
+
+  // 2. 개인 의견
+  const s2 = [['분임', '이름', ...F.map((f) => f.label), '저장 시각']];
+  for (let g = 1; g <= NG; g++) for (const [nm, n] of Object.entries(state.notes[g] || {})) s2.push([g, nm, ...F.map((f) => n[f.key] || ''), t(n.ts)]);
+  sheets.push({ name: '개인 의견', cols: [6, 10, 60, 60, 20], rows: s2 });
+
+  // 3. 댓글
+  const s3 = [['분임', '작성자', '댓글', '작성 시각', '숨김']];
+  for (let g = 1; g <= NG; g++) for (const c of state.comments[g] || []) s3.push([g, c.name || '익명', c.t, t(c.ts), c.hidden ? '숨김' : '']);
+  sheets.push({ name: '댓글', cols: [6, 10, 60, 20, 6], rows: s3 });
+
+  // 4~. 슬라이드 응답 (응답자는 번호로만 표시: 익명 응답이므로 이름은 남기지 않음)
+  for (const [sn, cfg] of Object.entries(INTERACTIONS)) {
+    if (cfg.type === 'like') continue;
+    const r = state.responses[sn] || {};
+    const rows = [];
+    let no = 0;
+    const entries = Object.values(r).map((v) => [].concat(v));
+    entries.sort((a, b) => ((a[0] && a[0].ts) || 0) - ((b[0] && b[0].ts) || 0));
+    if (cfg.type === 'words' || cfg.type === 'text') {
+      rows.push(['응답자', cfg.type === 'words' ? '입력 단어' : '내용', '입력 시각', '숨김']);
+      for (const arr of entries) { no++; for (const o of arr) rows.push([no, o.t, t(o.ts), o.hidden ? '숨김' : '']); }
+    } else {
+      rows.push(['응답자', '선택']);
+      for (const arr of entries) { no++; rows.push([no, arr.map((k) => cfg.options[k - 1]).join(', ')]); }
+    }
+    sheets.push({ name: `${sn}쪽 ${cfg.title}`.replace(/[\\/?*[\]:]/g, '').slice(0, 31).trim(), cols: [8, 60, 20, 6], rows });
+  }
+
+  // 질문
+  if (state.questions.length) {
+    const sq = [['질문', '작성자', '작성 시각', '처리']];
+    state.questions.forEach((q) => sq.push([q.text, q.name || '익명', t(q.ts), q.done ? '완료' : '']));
+    sheets.push({ name: '질문', cols: [60, 10, 20, 6], rows: sq });
+  }
+
+  // 입장 기록
+  const sp = [['분임', '이름', '분임장', '입장 시각']];
+  const seen = new Set();
+  Object.values(state.people).slice().sort((a, b) => a.group - b.group || (a.ts || 0) - (b.ts || 0)).forEach((p) => {
+    const key = p.group + '|' + p.name;
+    if (seen.has(key)) return; seen.add(key);
+    sp.push([p.group, p.name, state.leaders[p.group] === p.name ? '분임장' : '', t(p.ts)]);
+  });
+  sheets.push({ name: '입장 기록', cols: [6, 10, 8, 20], rows: sp });
+
+  return XLSX.build(sheets);
+}
+
 // ---------- 라우팅 ----------
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
@@ -517,6 +583,15 @@ const server = http.createServer(async (req, res) => {
       'Content-Disposition': `attachment; filename="result.csv"; filename*=UTF-8''${encodeURIComponent(fname)}`,
     });
     return res.end(exportCsv());
+  }
+  if (req.method === 'GET' && p === '/api/raw.xlsx') {
+    if (!tokens.has(url.searchParams.get('token'))) return json(res, 401, { error: '발표자 인증이 필요합니다.' });
+    const fname = `${CFG.EVENT.year}_자체평가회_원자료_${kst(new Date(), { year: 'numeric', month: '2-digit', day: '2-digit' }).replace(/\D+/g, '')}.xlsx`;
+    res.writeHead(200, {
+      'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Cache-Control': 'no-store',
+      'Content-Disposition': `attachment; filename="raw.xlsx"; filename*=UTF-8''${encodeURIComponent(fname)}`,
+    });
+    return res.end(rawWorkbook());
   }
   if (req.method === 'GET' && (p === '/api/report' || p === '/api/report.doc')) {
     if (!tokens.has(url.searchParams.get('token'))) return json(res, 401, { error: '발표자 인증이 필요합니다.' });
